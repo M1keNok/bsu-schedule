@@ -4,6 +4,7 @@ import json
 import os
 import re
 import subprocess
+from concurrent.futures import ThreadPoolExecutor
 from docx import Document
 import requests
 
@@ -41,7 +42,8 @@ def format_datetime_ru(dt):
 def download_file(course_id, cfg):
     url = cfg["url"].replace("&dl=0", "&dl=1").replace("?dl=0", "?dl=1")
     cache_buster = int(datetime.datetime.now().timestamp())
-    url = f"{url}&_ts={cache_buster}"
+    sep = "&" if "?" in url else "?"
+    url = f"{url}{sep}_ts={cache_buster}"
     headers = {
         "User-Agent": "Mozilla/5.0",
         "Cache-Control": "no-cache, no-store, must-revalidate",
@@ -51,6 +53,13 @@ def download_file(course_id, cfg):
     res.raise_for_status()
     with open(cfg["raw_file"], "wb") as f:
         f.write(res.content)
+    etag = res.headers.get("etag", "").strip('"').strip()
+    return course_id, {
+        "etag": etag,
+        "size": len(res.content),
+        "status": res.status_code,
+        "checked_at": datetime.datetime.now(datetime.timezone.utc).isoformat()
+    }
 
 def extract_decanat_modtime(docx_path, is_converted=False):
     try:
@@ -875,9 +884,15 @@ def finalize_schedule_metadata(final_courses, decanat_times, old_data):
 def build_all():
     print("Загрузка файлов деканата...")
     to_convert = []
+    downloaded_state = {}
+
+    with ThreadPoolExecutor(max_workers=4) as executor:
+        futures = [executor.submit(download_file, cid, cfg) for cid, cfg in COURSES_CONFIG.items()]
+        for f in futures:
+            cid, meta = f.result()
+            downloaded_state[cid] = meta
 
     for cid, cfg in COURSES_CONFIG.items():
-        download_file(cid, cfg)
         if cfg["needs_conversion"]:
             to_convert.append(cfg["raw_file"])
 
@@ -927,7 +942,10 @@ def build_all():
 
     try:
         from dropbox_checker import get_current_dropbox_state, save_state
-        save_state(get_current_dropbox_state())
+        if all(downloaded_state.get(cid, {}).get("etag") for cid in COURSES_CONFIG):
+            save_state(downloaded_state)
+        else:
+            save_state(get_current_dropbox_state())
         print("dropbox_state.json синхронизирован с актуальным состоянием.")
     except Exception as e:
         print(f"Не удалось обновить dropbox_state.json: {e}")

@@ -10,10 +10,22 @@ import sys
 import os
 import json
 import time
+import ssl
 import argparse
+import urllib.request
+import urllib.error
 from datetime import datetime, timezone, timedelta
 from concurrent.futures import ThreadPoolExecutor
-import requests
+
+try:
+    import requests
+except ImportError:
+    requests = None
+
+try:
+    import certifi
+except ImportError:
+    certifi = None
 
 COURSES_CONFIG = {
     "1": {
@@ -44,20 +56,35 @@ COURSES_CONFIG = {
 
 STATE_FILE = "dropbox_state.json"
 
+def _fetch_headers(url: str, headers: dict, timeout: int = 12) -> tuple:
+    """Perform HTTP GET with Range=0-0 using requests if available, else stdlib urllib."""
+    if requests is not None:
+        resp = requests.get(url, headers=headers, timeout=timeout, allow_redirects=True)
+        resp_headers = {k.lower(): v for k, v in resp.headers.items()}
+        return resp.status_code, resp_headers
+
+    req = urllib.request.Request(url, headers=headers, method="GET")
+    ssl_ctx = ssl.create_default_context(cafile=certifi.where()) if certifi else ssl.create_default_context()
+    with urllib.request.urlopen(req, timeout=timeout, context=ssl_ctx) as resp:
+        resp_headers = {k.lower(): v for k, v in resp.headers.items()}
+        return resp.status, resp_headers
+
 def fetch_single_metadata(cid: str, cfg: dict, retries: int = 2) -> tuple:
     """Fetches HTTP headers (ETag, size) for a single course link on Dropbox."""
-    url = cfg["url"]
+    base_url = cfg["url"]
+    sep = "&" if "?" in base_url else "?"
     headers = {
         "Range": "bytes=0-0",
-        "User-Agent": "Mozilla/5.0 (BSU-Schedule-Checker/2.0)",
+        "User-Agent": "Mozilla/5.0 (BSU-Schedule-Checker/2.1)",
         "Cache-Control": "no-cache, no-store, must-revalidate",
         "Pragma": "no-cache",
     }
     for attempt in range(retries + 1):
         try:
-            resp = requests.get(url, headers=headers, timeout=12, allow_redirects=True)
-            if resp.status_code in (200, 206):
-                cr = resp.headers.get("content-range", "")
+            url = f"{base_url}{sep}_ts={int(time.time())}"
+            status_code, resp_headers = _fetch_headers(url, headers, timeout=12)
+            if status_code in (200, 206):
+                cr = resp_headers.get("content-range", "")
                 size = 0
                 if "/" in cr:
                     try:
@@ -65,14 +92,14 @@ def fetch_single_metadata(cid: str, cfg: dict, retries: int = 2) -> tuple:
                     except ValueError:
                         pass
                 if not size:
-                    cl = resp.headers.get("content-length", "")
+                    cl = resp_headers.get("content-length", "")
                     if cl and cl.isdigit():
                         size = int(cl)
-                etag = resp.headers.get("etag", "").strip('"').strip()
+                etag = resp_headers.get("etag", "").strip('"').strip()
                 return cid, {
                     "etag": etag,
                     "size": size,
-                    "status": resp.status_code,
+                    "status": status_code,
                     "checked_at": datetime.now(timezone.utc).isoformat()
                 }
         except Exception as e:
@@ -103,11 +130,18 @@ def load_saved_state(path: str = STATE_FILE) -> dict:
 def save_state(state: dict, path: str = STATE_FILE):
     minsk_tz = timezone(timedelta(hours=3))
     now_minsk = datetime.now(minsk_tz)
-    courses = state.get("courses", state) if isinstance(state, dict) else state
+    raw_courses = state.get("courses", state) if isinstance(state, dict) else state
+    prev_courses = load_saved_state(path).get("courses", {})
+    merged_courses = {}
+    for cid, meta in raw_courses.items():
+        if (meta.get("error") or not meta.get("etag")) and prev_courses.get(cid, {}).get("etag"):
+            merged_courses[cid] = prev_courses[cid]
+        else:
+            merged_courses[cid] = meta
     full_state = {
         "last_checked_utc": datetime.now(timezone.utc).isoformat(),
         "last_checked_minsk": now_minsk.strftime("%Y-%m-%d %H:%M:%S MSK"),
-        "courses": courses
+        "courses": merged_courses
     }
     with open(path, "w", encoding="utf-8") as f:
         json.dump(full_state, f, ensure_ascii=False, indent=2)

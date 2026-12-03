@@ -1969,10 +1969,21 @@
     }
 
 
+    let _lastScheduleHeadSig = null;
+
+    function extractHeadSig(res) {
+      const etag = res.headers.get('etag') || '';
+      const lm = res.headers.get('last-modified') || '';
+      const cl = res.headers.get('content-length') || '';
+      const sig = `${etag}|${lm}|${cl}`;
+      return sig === '||' ? null : sig;
+    }
+
     async function loadData() {
       try {
         const res = await fetch('schedule_data.json?t=' + Date.now(), { cache: 'no-store' });
         if (!res.ok) throw new Error();
+        _lastScheduleHeadSig = extractHeadSig(res);
         facultyData = await res.json();
         return true;
       } catch (e) {
@@ -2011,19 +2022,34 @@
       }
 
       try {
+        // Фоновый экономный HEAD-пинг (0 байт трафика), полный GET — только при изменении заголовков или ручной проверке
+        if (!isManual && _lastScheduleHeadSig) {
+          const headRes = await fetch('schedule_data.json?t=' + Date.now(), { method: 'HEAD', cache: 'no-store' });
+          if (headRes.ok) {
+            const curHeadSig = extractHeadSig(headRes);
+            if (curHeadSig && curHeadSig === _lastScheduleHeadSig) {
+              return;
+            }
+          }
+        }
+
         const res = await fetch('schedule_data.json?t=' + Date.now(), { cache: 'no-store' });
         if (!res.ok) throw new Error('Fetch status ' + res.status);
+        const newHeadSig = extractHeadSig(res);
+        if (newHeadSig) _lastScheduleHeadSig = newHeadSig;
         const newData = await res.json();
 
         const oldHashStr = JSON.stringify({
           dh: facultyData?.day_hashes || {},
           ut: facultyData?.updated_times || {},
-          gt: facultyData?.group_updated_times || {}
+          gt: facultyData?.group_updated_times || {},
+          dt: facultyData?.day_updated_times || {}
         });
         const newHashStr = JSON.stringify({
           dh: newData?.day_hashes || {},
           ut: newData?.updated_times || {},
-          gt: newData?.group_updated_times || {}
+          gt: newData?.group_updated_times || {},
+          dt: newData?.day_updated_times || {}
         });
 
         const isUpdated = oldHashStr !== newHashStr;
@@ -4933,8 +4959,16 @@
         } catch(e) {}
       }
 
-      window.addEventListener('online', updateHeaderGroupTitle);
+      window.addEventListener('online', () => {
+        updateHeaderGroupTitle();
+        checkScheduleUpdates(false);
+      });
       window.addEventListener('offline', updateHeaderGroupTitle);
+      window.addEventListener('focus', () => {
+        if (document.visibilityState === 'visible') {
+          checkScheduleUpdates(false);
+        }
+      });
       document.addEventListener('visibilitychange', () => {
         if (document.visibilityState === 'visible') {
           const groupSchedule = facultyData?.courses?.[currentProfile.course]?.[currentProfile.group_name] || {};
@@ -4943,12 +4977,12 @@
         }
       });
 
-      // Периодическая проверка расписания в фоновом режиме (раз в 90 сек)
+      // Периодическая лёгкая HEAD-проверка расписания в фоновом режиме (раз в 30 сек)
       setInterval(() => {
         if (document.visibilityState === 'visible') {
           checkScheduleUpdates(false);
         }
-      }, 90000);
+      }, 30000);
 
       const okSchedule = await loadData();
 
@@ -4977,14 +5011,14 @@
     if ('caches' in window) {
       caches.keys().then(keys => {
         keys.forEach(k => {
-          if (k.startsWith('bsu-schedule-preview-') && k !== 'bsu-schedule-preview-v43') caches.delete(k);
+          if (k.startsWith('bsu-schedule-preview-') && k !== 'bsu-schedule-preview-v44') caches.delete(k);
         });
       });
     }
 
     if ('serviceWorker' in navigator) {
       window.addEventListener('load', () => {
-        navigator.serviceWorker.register('./sw-preview.js?v=41')
+        navigator.serviceWorker.register('./sw-preview.js?v=44')
           .then(reg => {
             reg.update();
             reg.addEventListener('updatefound', () => {

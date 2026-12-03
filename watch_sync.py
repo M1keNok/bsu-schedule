@@ -43,7 +43,7 @@ def trigger_github_dispatch(token=None, repo=DEFAULT_REPO, event_type="sync-sche
         return False
     url = f"https://api.github.com/repos/{repo}/dispatches"
     headers = {
-        "Authorization": f"token {token}",
+        "Authorization": f"Bearer {token}",
         "Accept": "application/vnd.github+json",
         "User-Agent": "BSU-Schedule-Watcher"
     }
@@ -60,6 +60,9 @@ def trigger_github_dispatch(token=None, repo=DEFAULT_REPO, event_type="sync-sche
     return False
 
 def local_build_and_push():
+    print("🔄 Синхронизация с origin/main перед сборкой...")
+    subprocess.run(["git", "pull", "--rebase", "--autostash", "origin", "main"], check=False)
+
     print("🛠️ Локальная сборка расписания...")
     t0 = time.time()
     res = subprocess.run([sys.executable, "build_schedule.py"])
@@ -75,6 +78,10 @@ def local_build_and_push():
         print("📤 Отправка обновленного расписания в GitHub...")
         subprocess.run(["git", "commit", "-m", "Auto-update schedule from Decanat [instant sync]"])
         push = subprocess.run(["git", "push"])
+        if push.returncode != 0:
+            subprocess.run(["git", "fetch", "origin", "main"], check=False)
+            subprocess.run(["git", "rebase", "-X", "theirs", "origin/main"], check=False)
+            push = subprocess.run(["git", "push"])
         if push.returncode == 0:
             print("🚀 Изменения успешно запушены в GitHub!")
             return True
@@ -85,7 +92,7 @@ def local_build_and_push():
         print("ℹ️ Нет изменений для коммита в git.")
         return True
 
-def watch_loop(interval=45, force_cloud=False):
+def watch_loop(interval=25, force_cloud=False):
     has_local_lo = check_local_libreoffice() and not force_cloud
     minsk_tz = timezone(timedelta(hours=3))
     print(f"👀 Запуск мониторинга Dropbox деканата...")
@@ -107,9 +114,10 @@ def watch_loop(interval=45, force_cloud=False):
                     success = local_build_and_push()
                 else:
                     success = trigger_github_dispatch()
+                    if success:
+                        save_state(cur_state)
 
                 if success:
-                    save_state(cur_state)
                     print(f"[{now_str}] 🎉 Синхронизация завершена успешно.")
             else:
                 print(f"[{now_str}] ✔️ Dropbox проверен: изменений нет.")
@@ -124,7 +132,7 @@ def watch_loop(interval=45, force_cloud=False):
 
 if __name__ == "__main__":
     parser = argparse.ArgumentParser(description="BSU Schedule Dropbox Watcher")
-    parser.add_argument("--interval", type=int, default=45, help="Check interval in seconds (default: 45)")
+    parser.add_argument("--interval", type=int, default=25, help="Check interval in seconds (default: 25)")
     parser.add_argument("--cloud", action="store_true", help="Force cloud build via GitHub Actions instead of local")
     parser.add_argument("--once", action="store_true", help="Check once and exit")
     args = parser.parse_args()
@@ -138,8 +146,8 @@ if __name__ == "__main__":
             if check_local_libreoffice() and not args.cloud:
                 local_build_and_push()
             else:
-                trigger_github_dispatch()
-            save_state(cur_state)
+                if trigger_github_dispatch():
+                    save_state(cur_state)
         else:
             print("Изменений нет.")
     else:

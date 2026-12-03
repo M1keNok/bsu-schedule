@@ -1,7 +1,7 @@
 // BSU Schedule - Service Worker (STAGING / PREVIEW BETA)
 // Изолированный кэш для тестирования новых фичей без влияния на боевую версию студентов.
 
-const CACHE_NAME = 'bsu-schedule-preview-v43';
+const CACHE_NAME = 'bsu-schedule-preview-v44';
 const SHELL_ASSETS = [
   './preview.html',
   './motion.js',
@@ -86,26 +86,25 @@ self.addEventListener('fetch', event => {
 
   const path = url.pathname.replace(/\/$/, '') || '/';
 
-  // 2. JSON-данные (расписание): Network-First
-  if (path.endsWith('schedule_data.json')) {
+  // 2. JSON-данные (расписание и состояние): Network-First без раздувания кэша timestamp-ключами
+  if (path.endsWith('schedule_data.json') || path.endsWith('dropbox_state.json')) {
+    const canonicalAsset = path.endsWith('schedule_data.json') ? './schedule_data.json' : './dropbox_state.json';
     event.respondWith(
       fetch(event.request)
         .then(response => {
           if (response.ok) {
             const clone = response.clone();
             caches.open(CACHE_NAME).then(cache => {
-              cache.put('./schedule_data.json', clone.clone());
-              cache.put(event.request, clone);
+              cache.put(canonicalAsset, clone);
             });
           }
           return response;
         })
         .catch(async () => {
           const cache = await caches.open(CACHE_NAME);
-          const cached = (await cache.match(event.request, { ignoreSearch: true })) ||
-                         (await cache.match('./schedule_data.json')) ||
-                         (await cache.match('/schedule_data.json')) ||
-                         (await cache.match('schedule_data.json'));
+          const cached = (await cache.match(canonicalAsset)) ||
+                         (await cache.match(event.request, { ignoreSearch: true })) ||
+                         (await cache.match(canonicalAsset.replace('./', '/')));
           if (cached) return cached;
           return new Response(JSON.stringify({}), {
             status: 503,

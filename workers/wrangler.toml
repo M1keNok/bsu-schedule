@@ -1,0 +1,9 @@
+name = "bsu-dropbox-poller"
+main = "dropbox-poller.js"
+compatibility_date = "2026-12-01"
+
+[triggers]
+crons = ["* * * * *"]
+
+[vars]
+GITHUB_REPO = "M1keNok/bsu-schedule"
