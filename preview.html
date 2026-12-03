@@ -1702,8 +1702,12 @@
           startIdx++;
           continue;
         }
-        if (/^[12]\s*(?:подгруппа|п\/г)$/i.test(l)) {
+        if (/^[12]\s*(?:подгруппа|подгр\.?|п\/г)$/i.test(l)) {
           subgroupTag = l.toLowerCase().replace(/п\/г/, 'подгруппа');
+          startIdx++;
+          continue;
+        }
+        if (/^(?:\d{1,2}\.\d{2}\s*)?(?:зач[её]т|экзамен)(?:\s*\d{1,2}\.\d{2})?(?:\s+в\s+\d{1,2}[.:]\d{2})?$/i.test(l) && startIdx + 1 < lines.length) {
           startIdx++;
           continue;
         }
@@ -1721,7 +1725,7 @@
         while (nextIdx < lines.length) {
           const nxt = lines[nextIdx];
           // Stop title assembly when encountering teacher rank, room, link, exam marker, subgroup tag, or off-campus building
-          if (/^(?:старш(?:ий|ая|\.)?|ст\.?\s*препод(?:аватель|\.)?|ст\.?\s*преподав\.?|препод\.?-?\s*стаж[её]р|препод[а-яё.]*|доцент|профессор|ассистент|зам\.?\s*декана|заместитель\s+декана|зав\.?\s*каф|декан|ауд(?:\.|\s*[0-9])|каб(?:\.|\s*[0-9])|ул\.?|корп\.?|http|зач[её]т|экзамен|внутренн|хим\.?\s*фак|эконом|ффсн|революцион|[12]\s*(?:подгруппа|п\/г)$|\([а-яёА-ЯЁ\s.,]+\)$)/i.test(nxt)) {
+          if (/^(?:старш(?:ий|ая|\.)?|ст\.?\s*препод(?:аватель|\.)?|ст\.?\s*преподав\.?|препод\.?-?\s*стаж[её]р|препод[а-яё.]*|доцент|профессор|ассистент|зам\.?\s*декана|заместитель\s+декана|зав\.?\s*каф|декан|ауд(?:\.|\s*[0-9])|каб(?:\.|\s*[0-9])|ул\.?|корп\.?|http|(?:\d{1,2}\.\d{2}\s*)?(?:зач[её]т|экзамен)|внутренн|хим\.?\s*фак|эконом|ффсн|революцион|[12]\s*(?:подгруппа|п\/г)$|\([а-яёА-ЯЁ\s.,]+\)$)/i.test(nxt)) {
             break;
           }
           // Also stop if this line is an obvious person's name: Surname I.O.
@@ -1755,6 +1759,7 @@
       } else if (lessonLang === 'RKI') {
         title = 'Русский как иностранный';
       } else {
+        titleLine = titleLine.replace(/(?:\d{1,2}\.\d{2}\s*)?(?:зач[её]т|экзамен)(?:\s*\d{1,2}\.\d{2})?(?:\s+в\s+\d{1,2}[.:]\d{2})?/gi, '').replace(/\s+/g, ' ').trim();
         title = formatLessonTitle(titleLine);
       }
 
@@ -1979,6 +1984,14 @@
       return sig === '||' ? null : sig;
     }
 
+    function getGroupUpdatedTime(data, course, group) {
+      if (!data || !course || !group) return '';
+      const direct = data?.group_updated_times?.[course]?.[group];
+      if (direct) return direct;
+      const dayTimes = Object.values(data?.day_updated_times?.[course]?.[group] || {}).filter(Boolean);
+      return dayTimes.length ? dayTimes[dayTimes.length - 1] : '';
+    }
+
     async function loadData() {
       try {
         const res = await fetch('schedule_data.json?t=' + Date.now(), { cache: 'no-store' });
@@ -2039,6 +2052,9 @@
         if (newHeadSig) _lastScheduleHeadSig = newHeadSig;
         const newData = await res.json();
 
+        const course = currentProfile?.course;
+        const group = currentProfile?.group_name;
+
         const oldHashStr = JSON.stringify({
           dh: facultyData?.day_hashes || {},
           ut: facultyData?.updated_times || {},
@@ -2052,27 +2068,35 @@
           dt: newData?.day_updated_times || {}
         });
 
-        const isUpdated = oldHashStr !== newHashStr;
+        const getGroupSig = (d) => {
+          if (!d || !course || !group) return '';
+          return JSON.stringify({
+            dh: d?.day_hashes?.[course]?.[group] || {},
+            gt: d?.group_updated_times?.[course]?.[group] || '',
+            dt: d?.day_updated_times?.[course]?.[group] || {},
+            cs: d?.courses?.[course]?.[group] || {}
+          });
+        };
 
-        if (isUpdated) {
+        const isGlobalUpdated = oldHashStr !== newHashStr;
+        const isGroupUpdated = (course && group)
+          ? (getGroupSig(facultyData) !== getGroupSig(newData))
+          : isGlobalUpdated;
+
+        if (isGlobalUpdated) {
           facultyData = newData;
           updateHeaderGroupTitle();
+        }
+
+        if (isGroupUpdated) {
           renderView();
-
-          const groupTime = facultyData?.group_updated_times?.[currentProfile?.course]?.[currentProfile?.group_name]
-            || facultyData?.updated_times?.[currentProfile?.course]
-            || '';
-
+          const groupTime = getGroupUpdatedTime(facultyData, course, group);
           triggerHaptic('success');
-          showToast(groupTime ? `🎉 Расписание обновлено! (${groupTime})` : '🎉 Расписание обновлено!', 'success');
-        } else {
-          if (isManual) {
-            triggerHaptic('light');
-            const groupTime = facultyData?.group_updated_times?.[currentProfile?.course]?.[currentProfile?.group_name]
-              || facultyData?.updated_times?.[currentProfile?.course]
-              || '';
-            showToast(groupTime ? `✔️ Расписание актуально (${groupTime})` : '✔️ Расписание актуально', 'info');
-          }
+          showToast(groupTime ? `🎉 Расписание группы обновлено! (${groupTime})` : '🎉 Расписание группы обновлено!', 'success');
+        } else if (isManual) {
+          triggerHaptic('light');
+          const groupTime = getGroupUpdatedTime(facultyData, course, group);
+          showToast(groupTime ? `✔️ Расписание группы актуально (${groupTime})` : '✔️ Расписание группы актуально', 'info');
         }
       } catch (err) {
         console.warn('Ошибка проверки расписания:', err);
@@ -2172,7 +2196,7 @@
 
     function cleanTeacherAndRoom(str, subgroupIndex = null) {
       if (!str) return { teacher: '', room: null };
-      let s = str.replace(/^[12]\s*(?:п\/г|подгр\.?|подгруппа)\s*/i, '').trim();
+      let s = str.replace(/^[12]\s*(?:подгруппа|подгр\.?|п\/г)\s*/i, '').trim();
       const splitRooms = extractSplitRooms(s);
       let room = null;
       if (splitRooms && subgroupIndex !== null && subgroupIndex < splitRooms.length) {
@@ -2202,7 +2226,16 @@
           rank = '';
         }
       }
-      let teacher = cleanLines.join(' • ') || lines.join(' ');
+      const fallbackLines = cleanLines.length
+        ? cleanLines
+        : lines.filter(l =>
+            !/^\(?(?:практ|лекц|лаб|сем|доп\.зан)[^)]*\)?$/i.test(l) &&
+            !/^(?:\d{1,2}\.\d{2}\s*)?(?:зач[её]т|экзамен)(?:\s*\d{1,2}\.\d{2})?(?:\s+в\s+\d{1,2}[.:]\d{2})?$/i.test(l) &&
+            !/^вся\s+группа$/i.test(l) &&
+            !(l === l.toUpperCase() && /[А-ЯЁA-Z]/.test(l))
+          );
+      let teacher = (cleanLines.length ? cleanLines.join(' • ') : fallbackLines.join(' '));
+      teacher = teacher.replace(/(?:\d{1,2}\.\d{2}\s*)?(?:зач[её]т|экзамен)(?:\s*\d{1,2}\.\d{2})?(?:\s+в\s+\d{1,2}[.:]\d{2})?.*/gi, '');
       teacher = teacher.replace(/^[-–—•,\s]+|[-–—•,\s]+$/g, '').trim();
       return { teacher, room };
     }
@@ -2283,9 +2316,10 @@
           const segRankPrefix = mIdx === 0 ? linePrefix : (rankRegex.test(linePrefix) ? linePrefix : '');
           let tText = (segRankPrefix ? segRankPrefix + ' ' : '') + seg;
           tText = tText.replace(/(?:^|[^а-яА-ЯёЁa-zA-Z])(?:ауд(?:\.|(?=\s*[0-9]))|каб(?:\.|(?=\s*[0-9]))|спорткомплекс).*/i, '').trim();
+          tText = tText.replace(/\s*\d+\s*пар[аы]?\s*[–—-]?/gi, ' ').trim();
           tText = tText.replace(/https?:\/\/\S+|edugeo\S*|edueng\S*/gi, '').trim();
-          tText = tText.replace(/^[12]\s*(?:п\/г|подгр\.?|подгруппа)\s*/i, '').trim();
-          tText = tText.replace(/^[-–—•,\s]+|[-–—•,\s]+$/g, '').trim();
+          tText = tText.replace(/^[12]\s*(?:подгруппа|подгр\.?|п\/г)\s*/i, '').trim();
+          tText = tText.replace(/\s+/g, ' ').replace(/^[-–—•,\s]+|[-–—•,\s]+$/g, '').trim();
 
           const bld = extractBuilding(seg) || extractBuilding(line) || extractBuilding(raw);
           const prefix = bld ? bld + ', ' : '';
@@ -3359,7 +3393,10 @@
         </div>
 
         <div class="setting-group-card flex flex-col gap-2">
-          <div class="section-title">Группа (${currentProfile.course} курс)</div>
+          <div class="flex items-center justify-between gap-2">
+            <div class="section-title">Группа (${currentProfile.course} курс)</div>
+            <span class="badge badge-ghost badge-xs text-[10px] font-medium text-base-content/60">${(() => { const t = getGroupUpdatedTime(facultyData, currentProfile.course, currentProfile.group_name); return t ? 'Обн. ' + t : 'Синхронизировано'; })()}</span>
+          </div>
           <div class="grid grid-cols-4 gap-2">
             ${groups.map(g => {
               const num = g.replace(/^ГРУППА\s*/i, '');
@@ -3470,19 +3507,18 @@
           headerTitle.innerHTML = `<span class="truncate">${titleText}</span>`;
         }
         if (headerSync) {
-          const groupTime = facultyData?.group_updated_times?.[currentProfile.course]?.[currentProfile.group_name]
-            || facultyData?.updated_times?.[currentProfile.course]
-            || '';
+          const groupTime = getGroupUpdatedTime(facultyData, currentProfile.course, currentProfile.group_name);
+          const groupLabel = currentProfile.group_name.replace(/^ГРУППА\s*/i, 'Группа ');
 
           if (!navigator.onLine) {
             headerSync.textContent = groupTime ? `Офлайн (${groupTime})` : 'Офлайн (кэш)';
             headerSync.title = 'Интернет отключен • отображаются данные из локального кэша';
           } else if (groupTime) {
-            headerSync.textContent = groupTime;
-            headerSync.title = `Расписание для ${currentProfile.group_name} (${currentProfile.course} курс) обновлено: ${groupTime}`;
+            headerSync.textContent = `Обн. ${groupTime}`;
+            headerSync.title = `Последнее обновление расписания ${groupLabel} (${currentProfile.course} курс): ${groupTime}`;
           } else {
             headerSync.textContent = 'Синхронизировано';
-            headerSync.title = `Расписание для ${currentProfile.group_name} (${currentProfile.course} курс) синхронизировано`;
+            headerSync.title = `Расписание для ${groupLabel} (${currentProfile.course} курс) синхронизировано`;
           }
         }
       }
@@ -5011,14 +5047,14 @@
     if ('caches' in window) {
       caches.keys().then(keys => {
         keys.forEach(k => {
-          if (k.startsWith('bsu-schedule-preview-') && k !== 'bsu-schedule-preview-v44') caches.delete(k);
+          if (k.startsWith('bsu-schedule-preview-') && k !== 'bsu-schedule-preview-v45') caches.delete(k);
         });
       });
     }
 
     if ('serviceWorker' in navigator) {
       window.addEventListener('load', () => {
-        navigator.serviceWorker.register('./sw-preview.js?v=44')
+        navigator.serviceWorker.register('./sw-preview.js?v=45')
           .then(reg => {
             reg.update();
             reg.addEventListener('updatefound', () => {

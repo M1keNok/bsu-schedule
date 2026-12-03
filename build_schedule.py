@@ -866,7 +866,8 @@ def finalize_schedule_metadata(final_courses, decanat_times, old_data):
                 old_h = old_day_hashes.get(cid, {}).get(g_name, {}).get(day_key)
                 old_dt = old_day_times.get(cid, {}).get(g_name, {}).get(day_key)
 
-                if old_h is None or old_h != cur_h or old_dt in ("4 ноя в 18:37", "4 ноя в 18:38"):
+                has_real_change = (old_h is None and bool(slots)) or (old_h is not None and old_h != cur_h)
+                if has_real_change or old_dt in ("4 ноя в 18:37", "4 ноя в 18:38"):
                     day_time = course_decanat_time or old_dt or "Обновлено"
                     group_has_changed = True
                 else:
