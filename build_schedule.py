@@ -97,7 +97,8 @@ def convert_docs(files):
     if not cmd:
         print("LibreOffice не найден")
         return
-    subprocess.run([cmd, "--headless", "--convert-to", "docx", *files, "--outdir", "."], check=True)
+    env = dict(os.environ, TZ="Europe/Minsk")
+    subprocess.run([cmd, "--headless", "--convert-to", "docx", *files, "--outdir", "."], env=env, check=True)
 
 def format_time(t):
     digits = re.sub(r"\s+", "", t)
