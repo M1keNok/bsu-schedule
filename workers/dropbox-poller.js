@@ -140,17 +140,24 @@ async function checkAndDispatch(env) {
 export default {
   async scheduled(event, env, ctx) {
     ctx.waitUntil(
-      checkAndDispatch(env).then((res) => {
-        console.log("BSU Poller result:", JSON.stringify(res));
-      })
+      checkAndDispatch(env)
+        .then((res) => console.log("BSU Poller result:", JSON.stringify(res)))
+        .catch((err) => console.error("BSU Poller error:", err?.message || err))
     );
   },
 
   async fetch(request, env) {
-    const result = await checkAndDispatch(env);
-    return new Response(JSON.stringify(result, null, 2), {
-      status: result.ok ? 200 : 500,
-      headers: { "Content-Type": "application/json; charset=utf-8" },
-    });
+    try {
+      const result = await checkAndDispatch(env);
+      return new Response(JSON.stringify(result, null, 2), {
+        status: result.ok ? 200 : 500,
+        headers: { "Content-Type": "application/json; charset=utf-8" },
+      });
+    } catch (err) {
+      return new Response(JSON.stringify({ ok: false, error: err?.message || String(err) }, null, 2), {
+        status: 500,
+        headers: { "Content-Type": "application/json; charset=utf-8" },
+      });
+    }
   },
 };
