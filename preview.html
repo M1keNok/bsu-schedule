@@ -3987,7 +3987,6 @@
             items: [],
             breakKind: 'morning_skip',
             breakTitle: 'Нет 1-й пары',
-            breakBadge: `К ${startLabel}`,
             endMin: firstEndMin
           });
         } else if (firstLesson.startMin <= 12 * 60) {
@@ -3997,7 +3996,6 @@
             items: [],
             breakKind: 'morning_skip',
             breakTitle: 'Нет 1–2 пары',
-            breakBadge: `К ${startLabel}`,
             endMin: skipEnd
           });
         } else {
@@ -4006,7 +4004,6 @@
             items: [],
             breakKind: 'morning_skip',
             breakTitle: 'Первых пар нет',
-            breakBadge: 'Свободно',
             endMin: firstLesson.startMin
           });
         }
@@ -4111,13 +4108,12 @@
           const breakDiv = document.createElement('div');
           breakDiv.className = `card-glass break-window-card ${isMorningSkip ? 'morning-skip-card' : ''} ${isSkipPassed ? 'is-passed' : ''} flex items-center justify-between gap-2 py-2.5 px-3.5 rounded-2xl w-full box-border ${isPast ? 'archive-card' : ''}`;
           const breakTitle = slotData.breakTitle || 'Окно между парами';
-          const breakBadge = slotData.breakBadge || 'Форточка';
           const iconSvg = isMorningSkip
             ? '<svg class="w-3.5 h-3.5 text-emerald-500 flex-shrink-0" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M12 3v2m0 14v2m9-9h-2M5 12H3m15.364-6.364-1.414 1.414M7.05 16.95l-1.414 1.414m12.728 0-1.414-1.414M7.05 7.05 5.636 5.636"/><circle cx="12" cy="12" r="4"/></svg>'
             : '<svg class="w-3.5 h-3.5 opacity-60 flex-shrink-0" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><circle cx="12" cy="12" r="10"></circle><polyline points="12 6 12 16 14"></polyline></svg>';
           const rightBadgeHtml = isMorningSkip
-            ? `<span class="badge badge-sm font-mono font-bold tabular-nums flex-shrink-0" style="color: var(--badge-credit-color); background: var(--badge-credit-bg); border: 1px solid var(--badge-credit-border);">${breakBadge}</span>`
-            : `<span class="badge badge-ghost badge-xs opacity-60 flex-shrink-0">${breakBadge}</span>`;
+            ? ''
+            : '<span class="badge badge-ghost badge-xs opacity-60 flex-shrink-0">Форточка</span>';
 
           breakDiv.innerHTML = `
             <div class="flex items-center gap-2 min-w-0">
@@ -5116,14 +5112,14 @@
     if ('caches' in window) {
       caches.keys().then(keys => {
         keys.forEach(k => {
-          if (k.startsWith('bsu-schedule-preview-') && k !== 'bsu-schedule-preview-v46') caches.delete(k);
+          if (k.startsWith('bsu-schedule-preview-') && k !== 'bsu-schedule-preview-v47') caches.delete(k);
         });
       });
     }
 
     if ('serviceWorker' in navigator) {
       window.addEventListener('load', () => {
-        navigator.serviceWorker.register('./sw-preview.js?v=46')
+        navigator.serviceWorker.register('./sw-preview.js?v=47')
           .then(reg => {
             reg.update();
             reg.addEventListener('updatefound', () => {
