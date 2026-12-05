@@ -840,6 +840,20 @@
     html:not(.dark) .break-window-card {
       border-color: rgba(0, 0, 0, 0.14) !important;
     }
+    .morning-skip-card {
+      opacity: 0.94;
+      border-color: rgba(16, 185, 129, 0.28) !important;
+    }
+    html:not(.dark) .morning-skip-card {
+      border-color: rgba(16, 185, 129, 0.34) !important;
+    }
+    .morning-skip-card.is-passed {
+      opacity: 0.62;
+      border-color: rgba(255, 255, 255, 0.14) !important;
+    }
+    html:not(.dark) .morning-skip-card.is-passed {
+      border-color: rgba(0, 0, 0, 0.12) !important;
+    }
 
 
 
@@ -3949,8 +3963,52 @@
       // 2. Сортируем пары по времени начала
       validLessons.sort((a, b) => a.startMin - b.startMin);
 
-      // 3. Формируем расписание дня с автоматической вставкой окон (форточек) между парами
+      const formatHM = (mins) => {
+        const h = Math.floor(mins / 60);
+        const m = mins % 60;
+        return `${h < 10 ? '0' + h : h}:${m < 10 ? '0' + m : m}`;
+      };
+
+      // 3. Формируем расписание дня со вставкой утренней форточки (если нет 1-й пары) и окон между парами
       const result = [];
+      const isKurchatova = currentProfile?.course === '1' &&
+        currentProfile?.group_name === 'ГРУППА 9' &&
+        /ПОНЕДЕЛЬНИК|ЧЕТВЕРГ/i.test(dayKey);
+      const firstStartMin = isKurchatova ? (8 * 60 + 30) : (8 * 60 + 10);
+      const firstEndMin = isKurchatova ? (9 * 60 + 55) : (9 * 60 + 30);
+      const secondEndMin = isKurchatova ? (11 * 60 + 30) : (11 * 60 + 0);
+
+      const firstLesson = validLessons[0];
+      if (firstLesson.startMin > firstEndMin) {
+        const startLabel = formatHM(firstLesson.startMin);
+        if (firstLesson.startMin <= (isKurchatova ? (10 * 60 + 30) : (10 * 60 + 15))) {
+          result.push({
+            timeStr: `${formatHM(firstStartMin)}–${formatHM(firstEndMin)}`,
+            items: [],
+            breakKind: 'morning_skip',
+            breakTitle: 'Нет 1-й пары',
+            endMin: firstEndMin
+          });
+        } else if (firstLesson.startMin <= 12 * 60) {
+          const skipEnd = Math.min(secondEndMin, firstLesson.startMin - 10);
+          result.push({
+            timeStr: `${formatHM(firstStartMin)}–${formatHM(skipEnd)}`,
+            items: [],
+            breakKind: 'morning_skip',
+            breakTitle: 'Нет 1–2 пары',
+            endMin: skipEnd
+          });
+        } else {
+          result.push({
+            timeStr: `До ${startLabel}`,
+            items: [],
+            breakKind: 'morning_skip',
+            breakTitle: 'Первых пар нет',
+            endMin: firstLesson.startMin
+          });
+        }
+      }
+
       for (let i = 0; i < validLessons.length; i++) {
         const cur = validLessons[i];
         result.push({ timeStr: cur.timeStr, items: cur.items });
@@ -3960,11 +4018,6 @@
           const gapMins = next.startMin - cur.endMin;
           // Если разрыв между парами >= 35 минут, это окно (форточка)
           if (gapMins >= 35) {
-            const formatHM = (mins) => {
-              const h = Math.floor(mins / 60);
-              const m = mins % 60;
-              return `${h < 10 ? '0' + h : h}:${m < 10 ? '0' + m : m}`;
-            };
             const gapTimeStr = `${formatHM(cur.endMin)}–${formatHM(next.startMin)}`;
             result.push({ timeStr: gapTimeStr, items: [] });
           }
@@ -4041,6 +4094,8 @@
 
     function renderLessonCards(activeSlots, isToday, isPast = false) {
       const frag = document.createDocumentFragment();
+      const nowObj = new Date();
+      const nowMinutes = nowObj.getHours() * 60 + nowObj.getMinutes();
 
       activeSlots.forEach((slotData) => {
         const { timeStr, items } = slotData;
@@ -4048,17 +4103,27 @@
         const isBreak = !items || !items.length;
 
         if (isBreak) {
+          const isMorningSkip = slotData.breakKind === 'morning_skip';
+          const isSkipPassed = isMorningSkip && isToday && slotData.endMin && nowMinutes >= slotData.endMin;
           const breakDiv = document.createElement('div');
-          breakDiv.className = `card-glass break-window-card flex items-center justify-between py-2.5 px-3.5 rounded-2xl w-full box-border ${isPast ? 'archive-card' : ''}`;
+          breakDiv.className = `card-glass break-window-card ${isMorningSkip ? 'morning-skip-card' : ''} ${isSkipPassed ? 'is-passed' : ''} flex items-center justify-between gap-2 py-2.5 px-3.5 rounded-2xl w-full box-border ${isPast ? 'archive-card' : ''}`;
+          const breakTitle = slotData.breakTitle || 'Окно между парами';
+          const iconSvg = isMorningSkip
+            ? '<svg class="w-3.5 h-3.5 text-emerald-500 flex-shrink-0" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M12 3v2m0 14v2m9-9h-2M5 12H3m15.364-6.364-1.414 1.414M7.05 16.95l-1.414 1.414m12.728 0-1.414-1.414M7.05 7.05 5.636 5.636"/><circle cx="12" cy="12" r="4"/></svg>'
+            : '<svg class="w-3.5 h-3.5 opacity-60 flex-shrink-0" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><circle cx="12" cy="12" r="10"></circle><polyline points="12 6 12 16 14"></polyline></svg>';
+          const rightBadgeHtml = isMorningSkip
+            ? ''
+            : '<span class="badge badge-ghost badge-xs opacity-60 flex-shrink-0">Форточка</span>';
+
           breakDiv.innerHTML = `
             <div class="flex items-center gap-2 min-w-0">
-              <span class="badge badge-ghost badge-sm font-mono font-bold flex-shrink-0">${timeStr}</span>
-              <span class="text-xs font-semibold text-base-content/60 flex items-center gap-1.5 truncate">
-                <svg class="w-3.5 h-3.5 opacity-60 flex-shrink-0" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><circle cx="12" cy="12" r="10"></circle><polyline points="12 6 12 16 14"></polyline></svg>
-                <span class="truncate">Окно между парами</span>
+              <span class="badge badge-ghost badge-sm font-mono font-bold tabular-nums flex-shrink-0">${timeStr}</span>
+              <span class="text-xs font-semibold ${isMorningSkip ? 'text-base-content/80' : 'text-base-content/60'} flex items-center gap-1.5 min-w-0">
+                ${iconSvg}
+                <span class="truncate">${breakTitle}</span>
               </span>
             </div>
-            <span class="badge badge-ghost badge-xs opacity-60 flex-shrink-0">Форточка</span>
+            ${rightBadgeHtml}
           `;
           frag.appendChild(breakDiv);
           return;
@@ -5047,14 +5112,14 @@
     if ('caches' in window) {
       caches.keys().then(keys => {
         keys.forEach(k => {
-          if (k.startsWith('bsu-schedule-v') && !k.startsWith('bsu-schedule-preview-') && k !== 'bsu-schedule-v34') caches.delete(k);
+          if (k.startsWith('bsu-schedule-v') && !k.startsWith('bsu-schedule-preview-') && k !== 'bsu-schedule-v35') caches.delete(k);
         });
       });
     }
 
     if ('serviceWorker' in navigator) {
       window.addEventListener('load', () => {
-        navigator.serviceWorker.register('./sw.js?v=34')
+        navigator.serviceWorker.register('./sw.js?v=35')
           .then(reg => {
             reg.update();
             reg.addEventListener('updatefound', () => {
