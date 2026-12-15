@@ -8,7 +8,6 @@ crons = ["* * * * *"]
 [vars]
 GITHUB_REPO = "M1keNok/bsu-schedule"
 
-# Раскомментируй и вставь свой KV Namespace ID после создания POLLER_KV в Cloudflare:
-# [[kv_namespaces]]
-# binding = "POLLER_KV"
-# id = "<your-kv-namespace-id>"
+[[kv_namespaces]]
+binding = "POLLER_KV"
+id = "b2eb4ee40f114fbaaf9dfe4f86a6f8ef"
