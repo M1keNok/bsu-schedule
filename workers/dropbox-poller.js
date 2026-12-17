@@ -25,6 +25,7 @@ const COURSES = {
 const DEBOUNCE_TTL_SECONDS = 180;
 const ALERT_COOLDOWN_SECONDS = 21600; // 6 hours
 const HEALTH_TTL_SECONDS = 86400; // 24 hours
+const HEALTH_HEARTBEAT_MS = 30 * 60 * 1000; // Refresh steady-state last_health every 30 min (~48 KV writes/day)
 
 function base64ToBytes(b64) {
   const bin = atob(b64);
@@ -105,13 +106,22 @@ function createStateStore(env) {
     return {
       kvBound: true,
       async get(key) {
-        const raw = await kv.get(key);
-        if (!raw) return null;
-        try { return JSON.parse(raw); } catch { return null; }
+        try {
+          const raw = await kv.get(key);
+          if (!raw) return null;
+          return JSON.parse(raw);
+        } catch (err) {
+          console.error("KV get failed:", key, err?.message || err);
+          return null;
+        }
       },
       async put(key, value, ttlSeconds) {
-        const opts = ttlSeconds ? { expirationTtl: Math.max(60, ttlSeconds) } : undefined;
-        await kv.put(key, JSON.stringify(value), opts);
+        try {
+          const opts = ttlSeconds ? { expirationTtl: Math.max(60, ttlSeconds) } : undefined;
+          await kv.put(key, JSON.stringify(value), opts);
+        } catch (err) {
+          console.error("KV put failed:", key, err?.message || err);
+        }
       },
     };
   }
@@ -279,6 +289,15 @@ async function sendTelegramAlert(env, store, alertKey, text) {
   return false;
 }
 
+async function writeHealthIfNeeded(store, prevHealth, out) {
+  const prevTs = prevHealth?.checkedAt ? Date.parse(prevHealth.checkedAt) : NaN;
+  const stale = !prevHealth || Number.isNaN(prevTs) || (Date.now() - prevTs >= HEALTH_HEARTBEAT_MS);
+  const changed = !prevHealth || prevHealth.ok !== out.ok || out.dispatched === true || out.trigger === "http";
+  if (stale || changed) {
+    await store.put("last_health", out, HEALTH_TTL_SECONDS);
+  }
+}
+
 async function checkAndDispatch(env, trigger = "cron") {
   const repo = env.GITHUB_REPO || DEFAULT_REPO;
   const store = createStateStore(env);
@@ -290,14 +309,14 @@ async function checkAndDispatch(env, trigger = "cron") {
   } catch (err) {
     const errMsg = err?.message || String(err);
     const out = { ok: false, trigger, authMode: "error", kvBound: store.kvBound, error: errMsg, checkedAt: new Date().toISOString() };
-    await store.put("last_health", out, HEALTH_TTL_SECONDS).catch(() => {});
+    await writeHealthIfNeeded(store, prevHealth, out);
     await sendTelegramAlert(env, store, "github-auth", `🚨 BSU Poller: ошибка авторизации GitHub\n${errMsg}`).catch(() => {});
     return out;
   }
 
   if (!auth.token) {
     const out = { ok: false, trigger, authMode: auth.mode, kvBound: store.kvBound, error: auth.error, checkedAt: new Date().toISOString() };
-    await store.put("last_health", out, HEALTH_TTL_SECONDS).catch(() => {});
+    await writeHealthIfNeeded(store, prevHealth, out);
     await sendTelegramAlert(env, store, "github-auth", `🚨 BSU Poller: ${auth.error}`).catch(() => {});
     return out;
   }
@@ -312,7 +331,7 @@ async function checkAndDispatch(env, trigger = "cron") {
     if (dropboxErrors.length === Object.keys(COURSES).length) {
       const errMsg = `All Dropbox checks failed: ${dropboxErrors.map((e) => `${e.cid}:${e.error}`).join(", ")}`;
       const out = { ok: false, trigger, authMode: auth.mode, kvBound: store.kvBound, error: errMsg, checkedAt: new Date().toISOString() };
-      await store.put("last_health", out, HEALTH_TTL_SECONDS).catch(() => {});
+      await writeHealthIfNeeded(store, prevHealth, out);
       await sendTelegramAlert(env, store, "dropbox-down", `🚨 BSU Poller: Dropbox недоступен\n${errMsg}`).catch(() => {});
       return out;
     }
@@ -351,7 +370,7 @@ async function checkAndDispatch(env, trigger = "cron") {
         status: "up-to-date",
         checkedAt: new Date().toISOString(),
       };
-      await store.put("last_health", out, HEALTH_TTL_SECONDS).catch(() => {});
+      await writeHealthIfNeeded(store, prevHealth, out);
       if (prevHealth && prevHealth.ok === false) {
         await sendTelegramAlert(env, store, "recovered", "✅ BSU Poller восстановил работу и успешно проверяет Dropbox.").catch(() => {});
       }
@@ -371,7 +390,7 @@ async function checkAndDispatch(env, trigger = "cron") {
         status: "debounced-already-dispatched",
         checkedAt: new Date().toISOString(),
       };
-      await store.put("last_health", out, HEALTH_TTL_SECONDS).catch(() => {});
+      await writeHealthIfNeeded(store, prevHealth, out);
       return out;
     }
 
@@ -390,7 +409,7 @@ async function checkAndDispatch(env, trigger = "cron") {
       const body = await dispatchRes.text();
       const errMsg = `Dispatch failed: ${dispatchRes.status} ${body.slice(0, 200)}`;
       const out = { ok: false, trigger, authMode: auth.mode, kvBound: store.kvBound, changed, dispatched: false, error: errMsg, checkedAt: new Date().toISOString() };
-      await store.put("last_health", out, HEALTH_TTL_SECONDS).catch(() => {});
+      await writeHealthIfNeeded(store, prevHealth, out);
       await sendTelegramAlert(env, store, "github-dispatch", `🚨 BSU Poller: не удалось запустить GitHub Actions\n${errMsg}`).catch(() => {});
       return out;
     }
@@ -406,7 +425,7 @@ async function checkAndDispatch(env, trigger = "cron") {
       status: "dispatched",
       checkedAt: new Date().toISOString(),
     };
-    await store.put("last_health", out, HEALTH_TTL_SECONDS).catch(() => {});
+    await writeHealthIfNeeded(store, prevHealth, out);
     if (prevHealth && prevHealth.ok === false) {
       await sendTelegramAlert(env, store, "recovered", "✅ BSU Poller восстановил работу и запустил обновление расписания.").catch(() => {});
     }
@@ -414,7 +433,7 @@ async function checkAndDispatch(env, trigger = "cron") {
   } catch (err) {
     const errMsg = err?.message || String(err);
     const out = { ok: false, trigger, authMode: auth.mode, kvBound: store.kvBound, error: errMsg, checkedAt: new Date().toISOString() };
-    await store.put("last_health", out, HEALTH_TTL_SECONDS).catch(() => {});
+    await writeHealthIfNeeded(store, prevHealth, out);
     await sendTelegramAlert(env, store, "unexpected", `🚨 BSU Poller: сбой проверки\n${errMsg}`).catch(() => {});
     return out;
   }
