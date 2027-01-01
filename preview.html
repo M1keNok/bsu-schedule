@@ -1257,105 +1257,19 @@
       white-space: nowrap;
     }
 
-    /* ─── Session Mode Switcher & Exam Cards (Liquid Glass, OLED-safe) ─── */
-    .session-mode-switcher {
-      position: relative;
-      display: grid;
-      grid-template-columns: 1fr 1fr;
-      width: 100%;
-      height: 50px;
-      padding: 4px;
-      border-radius: 18px;
-      background: var(--glass-card);
-      backdrop-filter: blur(22px) saturate(185%);
-      -webkit-backdrop-filter: blur(22px) saturate(185%);
-      border: 1px solid var(--glass-border);
-      box-shadow: var(--card-shadow), var(--glass-inner-bevel);
-      isolation: isolate;
-      transform: translateZ(0);
-    }
-    .session-mode-thumb {
-      position: absolute;
-      top: 4px;
-      left: 4px;
-      width: calc(50% - 4px);
-      height: calc(100% - 8px);
-      border-radius: 14px;
-      z-index: 1;
-      pointer-events: none;
-      will-change: transform;
-      transform: translate3d(0, 0, 0);
-      background: var(--nav-active-bg);
-      box-shadow: 0 3px 12px rgba(0, 0, 0, 0.16), inset 0 1px 0 rgba(255, 255, 255, 0.18);
-      transition: transform 240ms cubic-bezier(0.23, 1, 0.32, 1), background 220ms ease, box-shadow 220ms ease;
-    }
-    .session-mode-switcher[data-mode="session"] .session-mode-thumb {
-      transform: translate3d(100%, 0, 0);
-      background: linear-gradient(135deg, #10b981 0%, #059669 100%);
-      box-shadow: 0 4px 16px rgba(16, 185, 129, 0.36), inset 0 1px 0 rgba(255, 255, 255, 0.28);
-    }
-    .session-mode-btn {
-      position: relative;
-      z-index: 2;
-      display: inline-flex;
-      align-items: center;
-      justify-content: center;
-      gap: 7px;
-      border: none;
-      background: transparent;
-      border-radius: 14px;
-      font-size: 14px;
-      font-weight: 700;
-      letter-spacing: -0.15px;
-      color: var(--text-sub);
-      cursor: pointer;
-      padding: 0 10px;
-      transition: color 180ms ease, transform 140ms cubic-bezier(0.23, 1, 0.32, 1);
-      -webkit-tap-highlight-color: transparent;
-    }
-    .session-mode-btn:active {
-      transform: scale(0.97);
-    }
-    .session-mode-switcher[data-mode="lessons"] #modeBtnLessons {
-      color: var(--nav-active-text);
-    }
-    .session-mode-switcher[data-mode="session"] #modeBtnSession {
-      color: #ffffff;
-    }
-    .session-count-pill {
-      display: inline-flex;
-      align-items: center;
-      justify-content: center;
-      min-width: 20px;
-      height: 18px;
-      padding: 0 6px;
-      border-radius: 9999px;
-      font-size: 11px;
-      font-weight: 800;
-      line-height: 1;
-      font-variant-numeric: tabular-nums;
-      background: rgba(16, 185, 129, 0.16);
-      color: var(--accent-emerald);
-      border: 1px solid rgba(16, 185, 129, 0.28);
-      transition: background 180ms ease, color 180ms ease, border-color 180ms ease;
-    }
-    .session-mode-switcher[data-mode="session"] .session-count-pill {
-      background: rgba(255, 255, 255, 0.22);
-      color: #ffffff;
-      border-color: rgba(255, 255, 255, 0.32);
-    }
+    /* ─── Exam Cards (matched to regular lesson card design system) ─── */
     .exam-card-next {
-      border: 1px solid rgba(16, 185, 129, 0.48) !important;
-      box-shadow: 0 0 0 1px rgba(16, 185, 129, 0.10),
-                  0 8px 24px -8px rgba(16, 185, 129, 0.28),
+      border: 1px solid rgba(16, 185, 129, 0.45) !important;
+      box-shadow: 0 0 0 1px rgba(16, 185, 129, 0.08),
+                  0 6px 20px -8px rgba(16, 185, 129, 0.24),
                   var(--glass-inner-bevel) !important;
     }
     .exam-card-passed {
       opacity: 0.54;
     }
     .exam-cons-row {
-      margin-top: 10px;
-      padding-top: 9px;
+      margin-top: 8px;
+      padding-top: 8px;
       border-top: 1px solid var(--border-color);
       display: flex;
       align-items: center;
@@ -1363,17 +1277,19 @@
       gap: 8px;
     }
     .exam-cons-row.is-passed {
-      opacity: 0.62;
+      opacity: 0.65;
     }
     .exam-cons-meta {
-      font-size: 12px;
-      font-weight: 600;
+      font-size: 11px;
+      font-weight: 500;
       color: var(--text-sub);
       font-variant-numeric: tabular-nums;
       display: flex;
       align-items: center;
-      gap: 6px;
-      flex-wrap: wrap;
+      gap: 5px;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
       min-width: 0;
     }
 
@@ -1426,6 +1342,22 @@
               <circle cx="16" cy="14" r="1.1" fill="currentColor"></circle>
               <circle cx="8" cy="17.5" r="1.1" fill="currentColor"></circle>
               <circle cx="12" cy="17.5" r="1.1" fill="currentColor"></circle>
+            </svg>
+          </button>
+
+          <!-- Session (auto-shown only during active exam period) -->
+          <button
+            type="button"
+            id="dockBtnSession"
+            onclick="handleDockAction('session')"
+            class="dock-btn"
+            style="display: none;"
+            title="Сессия"
+            aria-label="Сессия"
+          >
+            <svg style="width: 18px; height: 18px;" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" viewBox="0 0 24 24">
+              <path d="M22 10v6M2 10l10-5 10 5-10 5z"></path>
+              <path d="M6 12v5c0 1.66 2.69 3 6 3s6-1.34 6-3v-5"></path>
             </svg>
           </button>
 
@@ -1526,67 +1458,41 @@
         </div>
       </div>
 
-      <!-- Session Mode Switcher (auto-hidden after group's last exam) -->
-      <div id="sessionModeSwitcher" class="session-mode-switcher" data-mode="lessons" style="display: none;" role="tablist" aria-label="Режим расписания">
-        <div class="session-mode-thumb" aria-hidden="true"></div>
-        <button type="button" id="modeBtnLessons" role="tab" aria-selected="true" onclick="setScheduleMode('lessons')" class="session-mode-btn">
-          <svg class="w-4 h-4 flex-shrink-0" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" viewBox="0 0 24 24">
-            <rect x="3" y="4" width="18" height="18" rx="2.5"></rect>
-            <line x1="16" y1="2" x2="16" y2="6"></line>
-            <line x1="8" y1="2" x2="8" y2="6"></line>
-            <line x1="3" y1="10" x2="21" y2="10"></line>
-          </svg>
-          <span>Пары</span>
-        </button>
-        <button type="button" id="modeBtnSession" role="tab" aria-selected="false" onclick="setScheduleMode('session')" class="session-mode-btn">
-          <svg class="w-4 h-4 flex-shrink-0" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" viewBox="0 0 24 24">
-            <path d="M22 10 12 5 2 10l10 5 10-5z"></path>
-            <path d="M6 12v5c0 1.66 2.69 3 6 3s6-1.34 6-3v-5"></path>
-          </svg>
-          <span>Сессия</span>
-          <span id="sessionRemainingPill" class="session-count-pill" style="display: none;"></span>
-        </button>
-      </div>
+      <div id="calendarSelector" class="calendar-selector"></div>
 
-      <div id="lessonsModeContainer" style="display: flex; flex-direction: column; gap: 12px; width: 100%;">
-        <div id="calendarSelector" class="calendar-selector"></div>
-
-        <div id="dayHeaderRow" style="display: flex; align-items: center; justify-content: space-between; margin-top: 1px; padding: 0 2px; min-height: 28px;">
-          <div style="display: flex; align-items: center; gap: 6px; flex-wrap: wrap; min-width: 0;">
-            <h2 id="dayFullTitle" style="font-size: 15px; font-weight: 800; letter-spacing: -0.2px;">...</h2>
-            <div id="dayStatusBadge"></div>
-            <div id="dayLiveTimer">
-              <div id="dayLiveBadge" class="day-live-timer-badge" onclick="handleLiveTimerClick(event)" title="Статус занятий">
-                <span id="dayLiveDot" class="day-timer-dot dot-live"></span>
-                <span id="dayLiveLabel" class="day-timer-label">До перерыва</span>
-                <span id="dayLiveDigits" class="day-timer-digits">00:00</span>
-              </div>
+      <div id="dayHeaderRow" style="display: flex; align-items: center; justify-content: space-between; margin-top: 1px; padding: 0 2px; min-height: 28px;">
+        <div style="display: flex; align-items: center; gap: 6px; flex-wrap: wrap; min-width: 0;">
+          <h2 id="dayFullTitle" style="font-size: 15px; font-weight: 800; letter-spacing: -0.2px;">...</h2>
+          <div id="dayStatusBadge"></div>
+          <div id="dayLiveTimer">
+            <div id="dayLiveBadge" class="day-live-timer-badge" onclick="handleLiveTimerClick(event)" title="Статус занятий">
+              <span id="dayLiveDot" class="day-timer-dot dot-live"></span>
+              <span id="dayLiveLabel" class="day-timer-label">До перерыва</span>
+              <span id="dayLiveDigits" class="day-timer-digits">00:00</span>
             </div>
           </div>
-          <div style="display: flex; align-items: center; gap: 6px; flex-shrink: 0;">
-            <div id="dayLessonsCount" style="font-size: 11.5px; font-weight: 700; color: var(--text-sub); flex-shrink: 0;"></div>
-          </div>
         </div>
-
-        <div id="scheduleViewport" class="schedule-viewport">
-          <div id="scheduleList" class="schedule-page active-page"></div>
+        <div style="display: flex; align-items: center; gap: 6px; flex-shrink: 0;">
+          <div id="dayLessonsCount" style="font-size: 11.5px; font-weight: 700; color: var(--text-sub); flex-shrink: 0;"></div>
         </div>
       </div>
 
-      <div id="sessionModeContainer" style="display: none; flex-direction: column; gap: 12px; width: 100%;">
-        <div id="sessionHeaderRow" style="display: flex; align-items: center; justify-content: space-between; gap: 8px; margin-top: 1px; padding: 0 2px; min-height: 28px;">
-          <div style="display: flex; align-items: center; gap: 6px; flex-wrap: wrap; min-width: 0;">
-            <h2 id="sessionTitle" style="font-size: 15px; font-weight: 800; letter-spacing: -0.2px;">Зимняя сессия</h2>
-            <span id="sessionProgressBadge" class="badge badge-ghost badge-sm font-bold"></span>
-          </div>
-          <div id="sessionNextBadge" class="day-live-timer-badge" style="cursor: default; display: none; flex-shrink: 0;">
-            <span id="sessionNextDot" class="day-timer-dot dot-upcoming"></span>
-            <span id="sessionNextText" class="day-timer-label"></span>
-          </div>
-        </div>
-        <div id="sessionExamList" style="display: flex; flex-direction: column; gap: 10px; width: 100%;"></div>
-        <div id="sessionFooterNote" style="display: none; text-align: center; font-size: 11px; color: var(--text-sub); padding: 2px 0 4px;"></div>
+      <div id="scheduleViewport" class="schedule-viewport">
+        <div id="scheduleList" class="schedule-page active-page"></div>
       </div>
+    </div>
+
+    <!-- Tab 2: SESSION VIEW (auto-hidden after group's last exam) -->
+    <div id="sessionView" class="tab-view" style="display: none; flex-direction: column; gap: 12px; width: 100%;">
+      <div id="sessionHeaderRow" style="display: flex; align-items: center; justify-content: space-between; gap: 8px; margin-top: 1px; padding: 0 2px; min-height: 28px;">
+        <div style="display: flex; align-items: center; gap: 6px; flex-wrap: wrap; min-width: 0;">
+          <h2 id="sessionTitle" style="font-size: 15px; font-weight: 800; letter-spacing: -0.2px;">Зимняя сессия</h2>
+          <div id="sessionHeaderBadge"></div>
+        </div>
+        <div id="sessionCountBox" style="font-size: 11.5px; font-weight: 700; color: var(--text-sub); flex-shrink: 0;"></div>
+      </div>
+      <div id="sessionExamList" style="display: flex; flex-direction: column; gap: 10px; width: 100%;"></div>
+      <div id="sessionFooterNote" style="display: none; text-align: center; font-size: 11px; color: var(--text-sub); padding: 2px 0 4px;"></div>
     </div>
 
 
@@ -1722,9 +1628,6 @@
 
     let facultyData = null;
     let examsData = null;
-    let currentScheduleMode = 'lessons';
-    let _userPickedScheduleMode = false;
-    let _sessionModeLastGroupKey = '';
     let currentProfile = {
       course: "1",
       group_name: "",
@@ -2272,23 +2175,11 @@
       return Boolean(endDate && todayIso <= endDate);
     }
 
-    function hasUpcomingRegularLessons(groupSchedule) {
-      if (!Array.isArray(currentDaysList) || !currentDaysList.length) return false;
-      return currentDaysList.some(d => {
-        if (d.isPast || !d.rawKey) return false;
-        const slots = getProcessedDaySlots(d.rawKey, groupSchedule);
-        return slots.some(s => s.items && s.items.length > 0);
-      });
-    }
-
     function renderSessionView() {
       const listEl = document.getElementById('sessionExamList');
       const titleEl = document.getElementById('sessionTitle');
-      const progressEl = document.getElementById('sessionProgressBadge');
-      const nextBadge = document.getElementById('sessionNextBadge');
-      const nextDot = document.getElementById('sessionNextDot');
-      const nextText = document.getElementById('sessionNextText');
-      const pillEl = document.getElementById('sessionRemainingPill');
+      const badgeEl = document.getElementById('sessionHeaderBadge');
+      const countBox = document.getElementById('sessionCountBox');
       const footerEl = document.getElementById('sessionFooterNote');
       if (!listEl) return;
 
@@ -2296,44 +2187,28 @@
       const todayIso = getLocalISODate();
       const remainingCount = exams.filter(it => it?.exam?.date >= todayIso).length;
 
-      if (pillEl) {
-        if (remainingCount > 0) {
-          pillEl.textContent = String(remainingCount);
-          pillEl.style.display = 'inline-flex';
-        } else {
-          pillEl.style.display = 'none';
-        }
-      }
-
       if (titleEl) {
         const rawTitle = examsData?.title || 'Сессия';
         titleEl.textContent = rawTitle.replace(/\s+\d{4}\/\d{4}$/, '');
       }
 
-      if (progressEl) {
-        progressEl.textContent = remainingCount > 0
-          ? `Осталось ${remainingCount} из ${exams.length}`
-          : 'Все сданы';
-      }
-
       const nextExam = exams.find(it => it?.exam?.date >= todayIso);
-      if (nextBadge && nextDot && nextText) {
+      if (badgeEl) {
         if (nextExam) {
           const daysLeft = diffCalendarDays(todayIso, nextExam.exam.date);
-          if (daysLeft === 0) {
-            nextDot.className = 'day-timer-dot dot-live';
-            nextText.textContent = `Сегодня в ${nextExam.exam.time}`;
-          } else if (daysLeft === 1) {
-            nextDot.className = 'day-timer-dot dot-break';
-            nextText.textContent = `Завтра в ${nextExam.exam.time}`;
-          } else {
-            nextDot.className = 'day-timer-dot dot-upcoming';
-            nextText.textContent = `до ${formatExamDateRu(exams[exams.length - 1].exam.date).replace(/^[^,]+,\s*/, '')}`;
-          }
-          nextBadge.style.display = 'inline-flex';
+          const endDateShort = formatExamDateRu(exams[exams.length - 1].exam.date).replace(/^[^,]+,\s*/, '');
+          const dotCls = daysLeft === 0 ? 'dot-live' : (daysLeft === 1 ? 'dot-break' : 'dot-upcoming');
+          const txt = daysLeft === 0
+            ? `Сегодня в ${nextExam.exam.time}`
+            : (daysLeft === 1 ? `Завтра в ${nextExam.exam.time}` : `до ${endDateShort}`);
+          badgeEl.innerHTML = `<div class="day-live-timer-badge" style="cursor: default;"><span class="day-timer-dot ${dotCls}"></span><span class="day-timer-label">${txt}</span></div>`;
         } else {
-          nextBadge.style.display = 'none';
+          badgeEl.innerHTML = '';
         }
+      }
+
+      if (countBox) {
+        countBox.innerHTML = `<span class="badge badge-ghost badge-sm font-bold">${remainingCount > 0 ? `Осталось ${remainingCount} из ${exams.length}` : 'Все сданы'}</span>`;
       }
 
       let markedNext = false;
@@ -2348,21 +2223,16 @@
 
         let statusBadge = '';
         if (isPassed) {
-          statusBadge = `<span class="badge badge-ghost badge-sm font-bold">Сдан ✓</span>`;
+          statusBadge = `<span class="badge badge-ghost badge-sm font-bold whitespace-nowrap">Сдан ✓</span>`;
         } else if (isToday) {
-          statusBadge = `<span class="badge badge-accent badge-sm font-bold text-white shadow-sm">Сегодня</span>`;
+          statusBadge = `<span class="badge badge-accent badge-sm font-bold text-white shadow-sm whitespace-nowrap">Сегодня</span>`;
         } else if (isTomorrow) {
-          statusBadge = `<span class="badge badge-warning badge-sm font-bold">Завтра</span>`;
+          statusBadge = `<span class="badge badge-warning badge-sm font-bold whitespace-nowrap">Завтра</span>`;
         } else if (isNext) {
           statusBadge = `<span class="badge badge-sm font-bold whitespace-nowrap" style="color: var(--badge-credit-color); background: var(--badge-credit-bg); border: 1px solid var(--badge-credit-border);">${daysLeft >= 10 ? `${daysLeft} дн.` : `Через ${daysLeft} ${pluralDaysRu(daysLeft)}`}</span>`;
         } else {
           statusBadge = `<span class="badge badge-ghost badge-sm font-semibold whitespace-nowrap">${daysLeft >= 10 ? `${daysLeft} дн.` : `Через ${daysLeft} ${pluralDaysRu(daysLeft)}`}</span>`;
         }
-
-        const parsedTeacher = parseTeacherAndRank(item.teacher || '');
-        const teacherLine = parsedTeacher.rank
-          ? `<span class="text-[11px] font-medium" style="color: var(--text-sub);">${escapeExamHtml(parsedTeacher.rank)} · </span><span class="text-[12.5px] font-semibold" style="color: var(--text-main); opacity: 0.9;">${escapeExamHtml(parsedTeacher.teacher)}</span>`
-          : `<span class="text-[12.5px] font-semibold" style="color: var(--text-main); opacity: 0.9;">${escapeExamHtml(parsedTeacher.teacher)}</span>`;
 
         const examRoom = item.exam?.room ? `<span class="badge badge-ghost badge-sm font-mono font-bold flex-shrink-0">ауд. ${escapeExamHtml(item.exam.room)}</span>` : '';
 
@@ -2371,18 +2241,17 @@
           const consDays = diffCalendarDays(todayIso, item.consultation.date);
           const consPassed = consDays < 0;
           const consHighlight = consDays === 0
-            ? `<span class="font-bold" style="color: var(--accent-emerald);">· сегодня</span>`
+            ? `<span class="font-semibold" style="color: var(--accent-emerald);">· сегодня</span>`
             : (consDays === 1
-              ? `<span class="font-bold" style="color: var(--accent-amber);">· завтра</span>`
+              ? `<span class="font-semibold" style="color: var(--accent-amber);">· завтра</span>`
               : (consPassed ? `<span class="opacity-75">· прошла</span>` : ''));
           const consRoom = item.consultation.room
-            ? `<span class="badge badge-ghost badge-xs font-mono font-bold flex-shrink-0 py-2 px-2">ауд. ${escapeExamHtml(item.consultation.room)}</span>`
+            ? `<span class="badge badge-ghost badge-xs font-mono font-bold flex-shrink-0">ауд. ${escapeExamHtml(item.consultation.room)}</span>`
             : '';
           consHtml = `
             <div class="exam-cons-row ${consPassed ? 'is-passed' : ''}">
-              <div class="exam-cons-meta whitespace-nowrap overflow-hidden text-ellipsis flex-nowrap">
-                <span>Конс.</span>
-                <span style="color: var(--text-main); opacity: ${consPassed ? '0.75' : '0.92'};">${escapeExamHtml(formatExamDateRu(item.consultation.date))} • ${escapeExamHtml(item.consultation.time)}</span>
+              <div class="exam-cons-meta">
+                <span>Конс. ${escapeExamHtml(formatExamDateRu(item.consultation.date))} • ${escapeExamHtml(item.consultation.time)}</span>
                 ${consHighlight}
               </div>
               ${consRoom}
@@ -2395,13 +2264,13 @@
           <div class="${cardCls}">
             <div class="flex items-center justify-between gap-2 mb-2">
               <div class="flex items-center gap-1.5 flex-wrap min-w-0">
-                <span class="badge ${isNext ? 'badge-accent text-white shadow-sm' : 'badge-ghost'} badge-sm font-mono font-bold tabular-nums flex-shrink-0">${escapeExamHtml(formatExamDateRu(examDate))} • ${escapeExamHtml(item.exam?.time || '')}</span>
+                <span class="badge ${isNext ? 'badge-accent font-bold text-white shadow-sm' : 'badge-ghost font-bold font-mono'} badge-sm tabular-nums flex-shrink-0">${escapeExamHtml(formatExamDateRu(examDate))} • ${escapeExamHtml(item.exam?.time || '')}</span>
                 ${statusBadge}
               </div>
               ${examRoom}
             </div>
-            <div class="text-[14.5px] font-bold leading-snug" style="color: var(--text-main);">${escapeExamHtml(item.subject)}</div>
-            <div class="mt-1 leading-snug">${teacherLine}</div>
+            <div class="text-[14px] font-bold leading-snug">${escapeExamHtml(item.subject)}</div>
+            <div style="font-size: 11px; color: var(--text-sub); margin-top: 4px; font-weight: 500;">${escapeExamHtml(item.teacher)}</div>
             ${consHtml}
           </div>
         `;
@@ -2409,7 +2278,7 @@
 
       if (footerEl) {
         if (examsData?.updated_at) {
-          footerEl.textContent = `Расписание сессии обновлено: ${examsData.updated_at}`;
+          footerEl.textContent = `Обновлено деканатом: ${examsData.updated_at}`;
           footerEl.style.display = 'block';
         } else {
           footerEl.style.display = 'none';
@@ -2417,87 +2286,18 @@
       }
     }
 
-    function setScheduleMode(mode, silent = false) {
-      const target = (mode === 'session' && isSessionActiveForCurrentGroup()) ? 'session' : 'lessons';
-      const changed = currentScheduleMode !== target;
-      currentScheduleMode = target;
-      if (!silent) {
-        _userPickedScheduleMode = true;
-        try { sessionStorage.setItem('bsu_schedule_mode', target); } catch (e) {}
-        if (changed) triggerHaptic('selection');
-      }
-
-      const switcher = document.getElementById('sessionModeSwitcher');
-      const btnLessons = document.getElementById('modeBtnLessons');
-      const btnSession = document.getElementById('modeBtnSession');
-      const lessonsBox = document.getElementById('lessonsModeContainer');
-      const sessionBox = document.getElementById('sessionModeContainer');
-
-      if (switcher) switcher.setAttribute('data-mode', target);
-      if (btnLessons) btnLessons.setAttribute('aria-selected', target === 'lessons' ? 'true' : 'false');
-      if (btnSession) btnSession.setAttribute('aria-selected', target === 'session' ? 'true' : 'false');
-
-      if (lessonsBox) lessonsBox.style.display = target === 'lessons' ? 'flex' : 'none';
-      if (sessionBox) sessionBox.style.display = target === 'session' ? 'flex' : 'none';
-
-      if (target === 'session') {
-        renderSessionView();
-        if (changed && window.Motion?.animate && sessionBox) {
-          const cards = Array.from(sessionBox.querySelectorAll('#sessionExamList .card-glass'));
-          if (cards.length > 0) {
-            Motion.animate(cards, {
-              transform: ['translate3d(0, 10px, 0)', 'translate3d(0, 0, 0)'],
-              opacity: [0, 1]
-            }, {
-              delay: Motion.stagger(0.035),
-              duration: 0.26,
-              ease: [0.23, 1, 0.32, 1]
-            });
-          }
-        }
-      } else if (changed) {
-        requestAnimationFrame(() => scrollCalendarToSelected(false));
-      }
-    }
-
-    function syncSessionModeUI(groupSchedule) {
-      const switcher = document.getElementById('sessionModeSwitcher');
-      const groupKey = `${currentProfile.course || ''}:${currentProfile.group_name || ''}`;
+    function syncSessionDockUI() {
+      const btnSession = document.getElementById('dockBtnSession');
       const isActive = isSessionActiveForCurrentGroup();
-
-      if (!isActive) {
-        if (switcher) switcher.style.display = 'none';
-        _sessionModeLastGroupKey = groupKey;
-        setScheduleMode('lessons', true);
-        return;
+      if (btnSession) {
+        btnSession.style.display = isActive ? 'inline-flex' : 'none';
       }
-
-      if (switcher) switcher.style.display = 'grid';
-
-      if (_sessionModeLastGroupKey !== groupKey) {
-        _sessionModeLastGroupKey = groupKey;
-        let savedMode = null;
-        try { savedMode = sessionStorage.getItem('bsu_schedule_mode'); } catch (e) {}
-        if (_userPickedScheduleMode && (savedMode === 'session' || savedMode === 'lessons')) {
-          currentScheduleMode = savedMode;
-        } else if (savedMode === 'session' || savedMode === 'lessons') {
-          currentScheduleMode = savedMode;
-        } else {
-          currentScheduleMode = hasUpcomingRegularLessons(groupSchedule) ? 'lessons' : 'session';
-        }
+      if (!isActive && currentMainTab === 'session') {
+        switchMainTab('schedule', true);
+      } else if (currentMainTab === 'session') {
+        renderSessionView();
       }
-
-      setScheduleMode(currentScheduleMode, true);
-      if (currentScheduleMode !== 'session') {
-        // Keep the remaining counter pill fresh even while viewing lessons
-        const pillEl = document.getElementById('sessionRemainingPill');
-        if (pillEl) {
-          const todayIso = getLocalISODate();
-          const rem = getActiveGroupExams().filter(it => it?.exam?.date >= todayIso).length;
-          pillEl.textContent = String(rem);
-          pillEl.style.display = rem > 0 ? 'inline-flex' : 'none';
-        }
-      }
+      requestAnimationFrame(() => updateDockPill(currentMainTab, false));
     }
 
     let _isCheckingUpdates = false;
@@ -2586,7 +2386,7 @@
         triggerHaptic('success');
         showToast(groupTime ? `🎉 Расписание группы обновлено! (${groupTime})` : '🎉 Расписание группы обновлено!', 'success');
       } else if (isManual) {
-        syncSessionModeUI(facultyData?.courses?.[course]?.[group] || {});
+        syncSessionDockUI();
         triggerHaptic('light');
         const groupTime = getGroupUpdatedTime(facultyData, course, group);
         showToast(groupTime ? `✔️ Расписание группы актуально (${groupTime})` : '✔️ Расписание группы актуально', 'info');
@@ -3587,18 +3387,21 @@
 
     // ─── Main Tab Navigation (Schedule vs Settings) ───────────────────────────
     let currentMainTab = 'schedule'; // 'schedule' | 'settings'
-    const MAIN_TABS = ['schedule', 'settings'];
+    const MAIN_TABS = ['schedule', 'session', 'settings'];
 
     function updateDockPill(tab, animate = true) {
       const dock = document.querySelector('.header-dock');
       const indicator = document.getElementById('dockIndicator');
       const btnSchedule = document.getElementById('dockBtnSchedule');
+      const btnSession = document.getElementById('dockBtnSession');
       const btnSettings = document.getElementById('dockBtnSettings');
 
-      const targetBtn = tab === 'settings' ? btnSettings : btnSchedule;
+      let targetBtn = btnSchedule;
+      if (tab === 'settings') targetBtn = btnSettings;
+      else if (tab === 'session' && btnSession && btnSession.style.display !== 'none') targetBtn = btnSession;
       if (!dock || !indicator || !targetBtn) return;
 
-      [btnSchedule, btnSettings].forEach(b => {
+      [btnSchedule, btnSession, btnSettings].forEach(b => {
         if (b) b.classList.toggle('dock-active', b === targetBtn);
       });
 
@@ -3635,18 +3438,49 @@
       switchMainTab(action);
     }
 
-    function switchMainTab(targetTab) {
+    function switchMainTab(targetTab, skipAnim = false) {
+      if (targetTab === 'session' && !isSessionActiveForCurrentGroup()) {
+        targetTab = 'schedule';
+      }
+      const tabViews = {
+        schedule: document.getElementById('scheduleView'),
+        session: document.getElementById('sessionView'),
+        settings: document.getElementById('settingsView')
+      };
+
+      if (skipAnim) {
+        currentMainTab = targetTab;
+        Object.entries(tabViews).forEach(([name, el]) => {
+          if (el) {
+            el.style.display = name === targetTab ? 'flex' : 'none';
+            el.style.opacity = '';
+            el.style.transform = '';
+          }
+        });
+        if (targetTab === 'session') {
+          renderSessionView();
+          if (window.Telegram?.WebApp?.BackButton) Telegram.WebApp.BackButton.hide();
+        } else if (targetTab === 'schedule') {
+          if (window.Telegram?.WebApp?.BackButton) Telegram.WebApp.BackButton.hide();
+          requestAnimationFrame(() => scrollCalendarToSelected(false));
+        } else if (targetTab === 'settings') {
+          renderSettingsTab();
+          if (window.Telegram?.WebApp?.BackButton) {
+            Telegram.WebApp.BackButton.show();
+            Telegram.WebApp.BackButton.onClick(onTelegramBackClick);
+          }
+        }
+        updateHeaderGroupTitle();
+        requestAnimationFrame(() => updateDockPill(targetTab, false));
+        return;
+      }
+
       if (currentMainTab === targetTab) return;
       const prevTab = currentMainTab;
       currentMainTab = targetTab;
       triggerHaptic('selection');
 
       updateDockPill(targetTab, true);
-
-      const tabViews = {
-        settings: document.getElementById('settingsView'),
-        schedule: document.getElementById('scheduleView')
-      };
 
       const prevView = tabViews[prevTab];
       const nextView = tabViews[targetTab];
@@ -3656,6 +3490,11 @@
       const isRight = nextIdx > prevIdx;
 
       if (targetTab === 'schedule') {
+        updateHeaderGroupTitle();
+        if (window.Telegram?.WebApp?.BackButton) Telegram.WebApp.BackButton.hide();
+        requestAnimationFrame(() => scrollCalendarToSelected(false));
+      } else if (targetTab === 'session') {
+        renderSessionView();
         updateHeaderGroupTitle();
         if (window.Telegram?.WebApp?.BackButton) Telegram.WebApp.BackButton.hide();
       } else if (targetTab === 'settings') {
@@ -3704,6 +3543,18 @@
               ease: [0.16, 1, 0.3, 1]
             });
           }
+        } else if (targetTab === 'session') {
+          const cards = Array.from(nextView.querySelectorAll('#sessionExamList .card-glass'));
+          if (cards.length > 0 && window.Motion?.animate) {
+            Motion.animate(cards, {
+              transform: ['translate3d(0, 10px, 0)', 'translate3d(0, 0, 0)'],
+              opacity: [0, 1]
+            }, {
+              delay: Motion.stagger(0.035),
+              duration: 0.26,
+              ease: [0.23, 1, 0.32, 1]
+            });
+          }
         }
       } else {
         if (prevView) prevView.style.display = 'none';
@@ -3713,7 +3564,7 @@
 
     function onTelegramBackClick() {
       if (currentMainTab !== 'schedule') {
-        switchMainTab('schedule');
+        switchMainTab(isSessionActiveForCurrentGroup() ? 'session' : 'schedule');
       }
     }
 
@@ -3959,7 +3810,7 @@
       const groupSchedule = facultyData?.courses?.[currentProfile.course]?.[currentProfile.group_name] || {};
       selectedDayIndex = findInitialDayIndex(groupSchedule);
       renderView();
-      switchMainTab('schedule');
+      switchMainTab(isSessionActiveForCurrentGroup() ? 'session' : 'schedule');
     }
 
     function updateHeaderGroupTitle() {
@@ -4000,7 +3851,9 @@
           headerTitle.innerHTML = `<span class="truncate">${titleText}</span>`;
         }
         if (headerSync) {
-          const groupTime = getGroupUpdatedTime(facultyData, currentProfile.course, currentProfile.group_name);
+          const groupTime = currentMainTab === 'session'
+            ? (examsData?.updated_at || getGroupUpdatedTime(facultyData, currentProfile.course, currentProfile.group_name))
+            : getGroupUpdatedTime(facultyData, currentProfile.course, currentProfile.group_name);
           const groupLabel = currentProfile.group_name.replace(/^ГРУППА\s*/i, 'Группа ');
 
           if (!navigator.onLine) {
@@ -4903,7 +4756,7 @@
         selectedDayIndex = 0;
       }
 
-      syncSessionModeUI(groupSchedule);
+      syncSessionDockUI();
 
       // Automatically mark the currently viewed day as seen
       if (selectedDayIndex >= 0 && selectedDayIndex < currentDaysList.length) {
@@ -5325,6 +5178,9 @@
         const groupSchedule = facultyData?.courses?.[currentProfile.course]?.[currentProfile.group_name] || {};
         selectedDayIndex = findInitialDayIndex(groupSchedule);
         renderView();
+        if (isSessionActiveForCurrentGroup()) {
+          switchMainTab('session', true);
+        }
       }
     }
 
@@ -5412,7 +5268,6 @@
             target.closest('#calendarSelector') ||
             target.closest('.calendar-selector') ||
             target.closest('.header-dock') ||
-            target.closest('#sessionModeSwitcher') ||
             target.closest('#devWarningBanner') ||
             target.closest('.modal-overlay') ||
             target.closest('button') ||
@@ -5447,7 +5302,6 @@
         const onboarding = document.getElementById('onboardingModal');
         if (onboarding && onboarding.classList.contains('open')) return;
         if (currentMainTab !== 'schedule') return;
-        if (currentScheduleMode === 'session') return;
 
         const deltaX = e.changedTouches[0].clientX - touchStartX;
         const deltaY = e.changedTouches[0].clientY - touchStartY;
@@ -5486,7 +5340,7 @@
 
         const openModal = document.querySelector('.modal-overlay.open');
         if (openModal) return;
-        if (currentMainTab !== 'schedule' || currentScheduleMode === 'session') return;
+        if (currentMainTab !== 'schedule') return;
         const isSundayToday = new Date().getDay() === 0;
 
         if (e.key === 'ArrowRight') {
@@ -5582,11 +5436,12 @@
       const isSetupDone = localStorage.getItem('bsu_setup_completed');
       if (!isSetupDone || !currentProfile.group_name) {
         openFirstLaunchWizard();
+        updateDockPill('schedule', false);
       } else {
         renderView();
+        switchMainTab(isSessionActiveForCurrentGroup() ? 'session' : 'schedule', true);
       }
 
-      updateDockPill('schedule', false);
       window.addEventListener('resize', () => updateDockPill(currentMainTab, false));
     }
 
@@ -5596,14 +5451,14 @@
     if ('caches' in window) {
       caches.keys().then(keys => {
         keys.forEach(k => {
-          if (k.startsWith('bsu-schedule-preview-') && k !== 'bsu-schedule-preview-v48') caches.delete(k);
+          if (k.startsWith('bsu-schedule-preview-') && k !== 'bsu-schedule-preview-v49') caches.delete(k);
         });
       });
     }
 
     if ('serviceWorker' in navigator) {
       window.addEventListener('load', () => {
-        navigator.serviceWorker.register('./sw-preview.js?v=48')
+        navigator.serviceWorker.register('./sw-preview.js?v=49')
           .then(reg => {
             reg.update();
             reg.addEventListener('updatefound', () => {
