@@ -1267,30 +1267,78 @@
     .exam-card-passed {
       opacity: 0.54;
     }
-    .exam-cons-row {
-      margin-top: 8px;
-      padding-top: 8px;
+    .exam-events-stack {
+      margin-top: 9px;
+      padding-top: 9px;
       border-top: 1px solid var(--border-color);
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+    }
+    .exam-event-row {
       display: flex;
       align-items: center;
       justify-content: space-between;
-      gap: 8px;
+      gap: 6px;
+      padding: 6px 8px;
+      border-radius: 11px;
+      background: var(--glass-card-subtle);
+      border: 1px solid var(--border-color);
     }
-    .exam-cons-row.is-passed {
-      opacity: 0.65;
+    .exam-event-row.is-passed {
+      opacity: 0.52;
     }
-    .exam-cons-meta {
-      font-size: 11px;
-      font-weight: 500;
-      color: var(--text-sub);
-      font-variant-numeric: tabular-nums;
+    .exam-event-row.is-highlight-exam {
+      border-color: rgba(16, 185, 129, 0.38);
+      background: rgba(16, 185, 129, 0.08);
+    }
+    .exam-event-row.is-highlight-cons {
+      border-color: rgba(245, 158, 11, 0.38);
+      background: rgba(245, 158, 11, 0.08);
+    }
+    .exam-event-left {
       display: flex;
       align-items: center;
-      gap: 5px;
-      white-space: nowrap;
-      overflow: hidden;
-      text-overflow: ellipsis;
+      gap: 6px;
       min-width: 0;
+      overflow: hidden;
+    }
+    .exam-event-dt {
+      font-size: 11.5px;
+      font-weight: 700;
+      color: var(--text-main);
+      font-variant-numeric: tabular-nums;
+      font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+      white-space: nowrap;
+    }
+    .exam-type-pill {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      min-width: 84px;
+      height: 18px;
+      padding: 0 6px;
+      border-radius: 6px;
+      font-size: 10px;
+      font-weight: 700;
+      line-height: 1;
+      white-space: nowrap;
+      flex-shrink: 0;
+    }
+    .exam-type-pill.is-cons {
+      color: var(--badge-lecture-color);
+      background: var(--badge-lecture-bg);
+      border: 1px solid var(--badge-lecture-border);
+    }
+    .exam-type-pill.is-exam {
+      color: var(--badge-credit-color);
+      background: var(--badge-credit-bg);
+      border: 1px solid var(--badge-credit-border);
+    }
+    .exam-type-pill.is-muted {
+      color: var(--text-sub);
+      background: transparent;
+      border: 1px solid var(--border-color);
     }
 
   </style>
@@ -2192,15 +2240,25 @@
         titleEl.textContent = rawTitle.replace(/\s+\d{4}\/\d{4}$/, '');
       }
 
-      const nextExam = exams.find(it => it?.exam?.date >= todayIso);
+      const upcomingEvents = [];
+      exams.forEach(it => {
+        if (it?.consultation?.date && it.consultation.date >= todayIso) {
+          upcomingEvents.push({ kind: 'Консультация', date: it.consultation.date, time: it.consultation.time || '' });
+        }
+        if (it?.exam?.date && it.exam.date >= todayIso) {
+          upcomingEvents.push({ kind: 'Экзамен', date: it.exam.date, time: it.exam.time || '' });
+        }
+      });
+      upcomingEvents.sort((a, b) => (a.date + ' ' + a.time).localeCompare(b.date + ' ' + b.time));
+      const nextEvent = upcomingEvents[0] || null;
       if (badgeEl) {
-        if (nextExam) {
-          const daysLeft = diffCalendarDays(todayIso, nextExam.exam.date);
+        if (nextEvent) {
+          const daysLeft = diffCalendarDays(todayIso, nextEvent.date);
           const endDateShort = formatExamDateRu(exams[exams.length - 1].exam.date).replace(/^[^,]+,\s*/, '');
           const dotCls = daysLeft === 0 ? 'dot-live' : (daysLeft === 1 ? 'dot-break' : 'dot-upcoming');
           const txt = daysLeft === 0
-            ? `Сегодня в ${nextExam.exam.time}`
-            : (daysLeft === 1 ? `Завтра в ${nextExam.exam.time}` : `до ${endDateShort}`);
+            ? `Сегодня • ${nextEvent.kind} в ${nextEvent.time}`
+            : (daysLeft === 1 ? `Завтра • ${nextEvent.kind} в ${nextEvent.time}` : `до ${endDateShort}`);
           badgeEl.innerHTML = `<div class="day-live-timer-badge" style="cursor: default;"><span class="day-timer-dot ${dotCls}"></span><span class="day-timer-label">${txt}</span></div>`;
         } else {
           badgeEl.innerHTML = '';
@@ -2223,55 +2281,66 @@
 
         let statusBadge = '';
         if (isPassed) {
-          statusBadge = `<span class="badge badge-ghost badge-sm font-bold whitespace-nowrap">Сдан ✓</span>`;
+          statusBadge = `<span class="badge badge-ghost badge-sm font-bold whitespace-nowrap flex-shrink-0">Сдан ✓</span>`;
         } else if (isToday) {
-          statusBadge = `<span class="badge badge-accent badge-sm font-bold text-white shadow-sm whitespace-nowrap">Сегодня</span>`;
+          statusBadge = `<span class="badge badge-accent badge-sm font-bold text-white shadow-sm whitespace-nowrap flex-shrink-0">Сегодня</span>`;
         } else if (isTomorrow) {
-          statusBadge = `<span class="badge badge-warning badge-sm font-bold whitespace-nowrap">Завтра</span>`;
+          statusBadge = `<span class="badge badge-warning badge-sm font-bold whitespace-nowrap flex-shrink-0">Завтра</span>`;
         } else if (isNext) {
-          statusBadge = `<span class="badge badge-sm font-bold whitespace-nowrap" style="color: var(--badge-credit-color); background: var(--badge-credit-bg); border: 1px solid var(--badge-credit-border);">${daysLeft >= 10 ? `${daysLeft} дн.` : `Через ${daysLeft} ${pluralDaysRu(daysLeft)}`}</span>`;
+          statusBadge = `<span class="badge badge-sm font-bold whitespace-nowrap flex-shrink-0" style="color: var(--badge-credit-color); background: var(--badge-credit-bg); border: 1px solid var(--badge-credit-border);">${daysLeft >= 10 ? `${daysLeft} дн.` : `Через ${daysLeft} ${pluralDaysRu(daysLeft)}`}</span>`;
         } else {
-          statusBadge = `<span class="badge badge-ghost badge-sm font-semibold whitespace-nowrap">${daysLeft >= 10 ? `${daysLeft} дн.` : `Через ${daysLeft} ${pluralDaysRu(daysLeft)}`}</span>`;
+          statusBadge = `<span class="badge badge-ghost badge-sm font-semibold whitespace-nowrap flex-shrink-0">${daysLeft >= 10 ? `${daysLeft} дн.` : `Через ${daysLeft} ${pluralDaysRu(daysLeft)}`}</span>`;
         }
 
-        const examRoom = item.exam?.room ? `<span class="badge badge-ghost badge-sm font-mono font-bold flex-shrink-0">ауд. ${escapeExamHtml(item.exam.room)}</span>` : '';
+        const examRoom = item.exam?.room ? `<span class="badge badge-ghost badge-xs font-mono font-bold flex-shrink-0">ауд. ${escapeExamHtml(item.exam.room)}</span>` : '';
 
-        let consHtml = '';
+        let consRowHtml = '';
         if (item.consultation && item.consultation.date) {
           const consDays = diffCalendarDays(todayIso, item.consultation.date);
           const consPassed = consDays < 0;
-          const consHighlight = consDays === 0
-            ? `<span class="font-semibold" style="color: var(--accent-emerald);">· сегодня</span>`
+          const consSoon = consDays === 0 || consDays === 1;
+          const consStatusText = consDays === 0
+            ? `<span class="w-1.5 h-1.5 rounded-full flex-shrink-0" style="background: var(--accent-emerald);" title="Сегодня"></span>`
             : (consDays === 1
-              ? `<span class="font-semibold" style="color: var(--accent-amber);">· завтра</span>`
-              : (consPassed ? `<span class="opacity-75">· прошла</span>` : ''));
+              ? `<span class="w-1.5 h-1.5 rounded-full flex-shrink-0" style="background: var(--accent-amber);" title="Завтра"></span>`
+              : (consPassed ? `<span class="text-[11px] font-bold flex-shrink-0" style="color: var(--text-sub);" title="Прошла">✓</span>` : ''));
           const consRoom = item.consultation.room
             ? `<span class="badge badge-ghost badge-xs font-mono font-bold flex-shrink-0">ауд. ${escapeExamHtml(item.consultation.room)}</span>`
             : '';
-          consHtml = `
-            <div class="exam-cons-row ${consPassed ? 'is-passed' : ''}">
-              <div class="exam-cons-meta">
-                <span>Конс. ${escapeExamHtml(formatExamDateRu(item.consultation.date))} • ${escapeExamHtml(item.consultation.time)}</span>
-                ${consHighlight}
+          consRowHtml = `
+            <div class="exam-event-row ${consPassed ? 'is-passed' : ''} ${consSoon ? 'is-highlight-cons' : ''}">
+              <div class="exam-event-left">
+                <span class="exam-type-pill ${consPassed ? 'is-muted' : 'is-cons'}">Консультация</span>
+                <span class="exam-event-dt">${escapeExamHtml(formatExamDateRu(item.consultation.date))} • ${escapeExamHtml(item.consultation.time)}</span>
+                ${consStatusText}
               </div>
               ${consRoom}
             </div>
           `;
         }
 
+        const examRowHtml = `
+          <div class="exam-event-row ${isPassed ? 'is-passed' : ''} ${isNext ? 'is-highlight-exam' : ''}">
+            <div class="exam-event-left">
+              <span class="exam-type-pill ${isPassed ? 'is-muted' : 'is-exam'}">Экзамен</span>
+              <span class="exam-event-dt">${escapeExamHtml(formatExamDateRu(examDate))} • ${escapeExamHtml(item.exam?.time || '')}</span>
+            </div>
+            ${examRoom}
+          </div>
+        `;
+
         const cardCls = `card-glass rounded-2xl p-3.5 w-full box-border ${isNext ? 'exam-card-next' : ''} ${isPassed ? 'exam-card-passed archive-card' : ''}`;
         return `
           <div class="${cardCls}">
-            <div class="flex items-center justify-between gap-2 mb-2">
-              <div class="flex items-center gap-1.5 flex-wrap min-w-0">
-                <span class="badge ${isNext ? 'badge-accent font-bold text-white shadow-sm' : 'badge-ghost font-bold font-mono'} badge-sm tabular-nums flex-shrink-0">${escapeExamHtml(formatExamDateRu(examDate))} • ${escapeExamHtml(item.exam?.time || '')}</span>
-                ${statusBadge}
-              </div>
-              ${examRoom}
+            <div class="flex items-start justify-between gap-2">
+              <div class="text-[14px] font-bold leading-snug min-w-0">${escapeExamHtml(item.subject)}</div>
+              ${statusBadge}
             </div>
-            <div class="text-[14px] font-bold leading-snug">${escapeExamHtml(item.subject)}</div>
-            <div style="font-size: 11px; color: var(--text-sub); margin-top: 4px; font-weight: 500;">${escapeExamHtml(item.teacher)}</div>
-            ${consHtml}
+            <div style="font-size: 11px; color: var(--text-sub); margin-top: 3px; font-weight: 500;">${escapeExamHtml(item.teacher)}</div>
+            <div class="exam-events-stack">
+              ${consRowHtml}
+              ${examRowHtml}
+            </div>
           </div>
         `;
       }).join('');
@@ -5451,14 +5520,14 @@
     if ('caches' in window) {
       caches.keys().then(keys => {
         keys.forEach(k => {
-          if (k.startsWith('bsu-schedule-preview-') && k !== 'bsu-schedule-preview-v49') caches.delete(k);
+          if (k.startsWith('bsu-schedule-preview-') && k !== 'bsu-schedule-preview-v50') caches.delete(k);
         });
       });
     }
 
     if ('serviceWorker' in navigator) {
       window.addEventListener('load', () => {
-        navigator.serviceWorker.register('./sw-preview.js?v=49')
+        navigator.serviceWorker.register('./sw-preview.js?v=50')
           .then(reg => {
             reg.update();
             reg.addEventListener('updatefound', () => {
