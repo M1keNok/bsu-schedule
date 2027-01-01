@@ -1257,6 +1257,126 @@
       white-space: nowrap;
     }
 
+    /* ─── Session Mode Switcher & Exam Cards (Liquid Glass, OLED-safe) ─── */
+    .session-mode-switcher {
+      position: relative;
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      width: 100%;
+      height: 50px;
+      padding: 4px;
+      border-radius: 18px;
+      background: var(--glass-card);
+      backdrop-filter: blur(22px) saturate(185%);
+      -webkit-backdrop-filter: blur(22px) saturate(185%);
+      border: 1px solid var(--glass-border);
+      box-shadow: var(--card-shadow), var(--glass-inner-bevel);
+      isolation: isolate;
+      transform: translateZ(0);
+    }
+    .session-mode-thumb {
+      position: absolute;
+      top: 4px;
+      left: 4px;
+      width: calc(50% - 4px);
+      height: calc(100% - 8px);
+      border-radius: 14px;
+      z-index: 1;
+      pointer-events: none;
+      will-change: transform;
+      transform: translate3d(0, 0, 0);
+      background: var(--nav-active-bg);
+      box-shadow: 0 3px 12px rgba(0, 0, 0, 0.16), inset 0 1px 0 rgba(255, 255, 255, 0.18);
+      transition: transform 240ms cubic-bezier(0.23, 1, 0.32, 1), background 220ms ease, box-shadow 220ms ease;
+    }
+    .session-mode-switcher[data-mode="session"] .session-mode-thumb {
+      transform: translate3d(100%, 0, 0);
+      background: linear-gradient(135deg, #10b981 0%, #059669 100%);
+      box-shadow: 0 4px 16px rgba(16, 185, 129, 0.36), inset 0 1px 0 rgba(255, 255, 255, 0.28);
+    }
+    .session-mode-btn {
+      position: relative;
+      z-index: 2;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 7px;
+      border: none;
+      background: transparent;
+      border-radius: 14px;
+      font-size: 14px;
+      font-weight: 700;
+      letter-spacing: -0.15px;
+      color: var(--text-sub);
+      cursor: pointer;
+      padding: 0 10px;
+      transition: color 180ms ease, transform 140ms cubic-bezier(0.23, 1, 0.32, 1);
+      -webkit-tap-highlight-color: transparent;
+    }
+    .session-mode-btn:active {
+      transform: scale(0.97);
+    }
+    .session-mode-switcher[data-mode="lessons"] #modeBtnLessons {
+      color: var(--nav-active-text);
+    }
+    .session-mode-switcher[data-mode="session"] #modeBtnSession {
+      color: #ffffff;
+    }
+    .session-count-pill {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      min-width: 20px;
+      height: 18px;
+      padding: 0 6px;
+      border-radius: 9999px;
+      font-size: 11px;
+      font-weight: 800;
+      line-height: 1;
+      font-variant-numeric: tabular-nums;
+      background: rgba(16, 185, 129, 0.16);
+      color: var(--accent-emerald);
+      border: 1px solid rgba(16, 185, 129, 0.28);
+      transition: background 180ms ease, color 180ms ease, border-color 180ms ease;
+    }
+    .session-mode-switcher[data-mode="session"] .session-count-pill {
+      background: rgba(255, 255, 255, 0.22);
+      color: #ffffff;
+      border-color: rgba(255, 255, 255, 0.32);
+    }
+    .exam-card-next {
+      border: 1px solid rgba(16, 185, 129, 0.48) !important;
+      box-shadow: 0 0 0 1px rgba(16, 185, 129, 0.10),
+                  0 8px 24px -8px rgba(16, 185, 129, 0.28),
+                  var(--glass-inner-bevel) !important;
+    }
+    .exam-card-passed {
+      opacity: 0.54;
+    }
+    .exam-cons-row {
+      margin-top: 10px;
+      padding-top: 9px;
+      border-top: 1px solid var(--border-color);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+    }
+    .exam-cons-row.is-passed {
+      opacity: 0.62;
+    }
+    .exam-cons-meta {
+      font-size: 12px;
+      font-weight: 600;
+      color: var(--text-sub);
+      font-variant-numeric: tabular-nums;
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      flex-wrap: wrap;
+      min-width: 0;
+    }
+
   </style>
 </head>
 <body>
@@ -1406,27 +1526,66 @@
         </div>
       </div>
 
-      <div id="calendarSelector" class="calendar-selector"></div>
+      <!-- Session Mode Switcher (auto-hidden after group's last exam) -->
+      <div id="sessionModeSwitcher" class="session-mode-switcher" data-mode="lessons" style="display: none;" role="tablist" aria-label="Режим расписания">
+        <div class="session-mode-thumb" aria-hidden="true"></div>
+        <button type="button" id="modeBtnLessons" role="tab" aria-selected="true" onclick="setScheduleMode('lessons')" class="session-mode-btn">
+          <svg class="w-4 h-4 flex-shrink-0" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" viewBox="0 0 24 24">
+            <rect x="3" y="4" width="18" height="18" rx="2.5"></rect>
+            <line x1="16" y1="2" x2="16" y2="6"></line>
+            <line x1="8" y1="2" x2="8" y2="6"></line>
+            <line x1="3" y1="10" x2="21" y2="10"></line>
+          </svg>
+          <span>Пары</span>
+        </button>
+        <button type="button" id="modeBtnSession" role="tab" aria-selected="false" onclick="setScheduleMode('session')" class="session-mode-btn">
+          <svg class="w-4 h-4 flex-shrink-0" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" viewBox="0 0 24 24">
+            <path d="M22 10 12 5 2 10l10 5 10-5z"></path>
+            <path d="M6 12v5c0 1.66 2.69 3 6 3s6-1.34 6-3v-5"></path>
+          </svg>
+          <span>Сессия</span>
+          <span id="sessionRemainingPill" class="session-count-pill" style="display: none;"></span>
+        </button>
+      </div>
 
-      <div id="dayHeaderRow" style="display: flex; align-items: center; justify-content: space-between; margin-top: 1px; padding: 0 2px; min-height: 28px;">
-        <div style="display: flex; align-items: center; gap: 6px; flex-wrap: wrap; min-width: 0;">
-          <h2 id="dayFullTitle" style="font-size: 15px; font-weight: 800; letter-spacing: -0.2px;">...</h2>
-          <div id="dayStatusBadge"></div>
-          <div id="dayLiveTimer">
-            <div id="dayLiveBadge" class="day-live-timer-badge" onclick="handleLiveTimerClick(event)" title="Статус занятий">
-              <span id="dayLiveDot" class="day-timer-dot dot-live"></span>
-              <span id="dayLiveLabel" class="day-timer-label">До перерыва</span>
-              <span id="dayLiveDigits" class="day-timer-digits">00:00</span>
+      <div id="lessonsModeContainer" style="display: flex; flex-direction: column; gap: 12px; width: 100%;">
+        <div id="calendarSelector" class="calendar-selector"></div>
+
+        <div id="dayHeaderRow" style="display: flex; align-items: center; justify-content: space-between; margin-top: 1px; padding: 0 2px; min-height: 28px;">
+          <div style="display: flex; align-items: center; gap: 6px; flex-wrap: wrap; min-width: 0;">
+            <h2 id="dayFullTitle" style="font-size: 15px; font-weight: 800; letter-spacing: -0.2px;">...</h2>
+            <div id="dayStatusBadge"></div>
+            <div id="dayLiveTimer">
+              <div id="dayLiveBadge" class="day-live-timer-badge" onclick="handleLiveTimerClick(event)" title="Статус занятий">
+                <span id="dayLiveDot" class="day-timer-dot dot-live"></span>
+                <span id="dayLiveLabel" class="day-timer-label">До перерыва</span>
+                <span id="dayLiveDigits" class="day-timer-digits">00:00</span>
+              </div>
             </div>
           </div>
+          <div style="display: flex; align-items: center; gap: 6px; flex-shrink: 0;">
+            <div id="dayLessonsCount" style="font-size: 11.5px; font-weight: 700; color: var(--text-sub); flex-shrink: 0;"></div>
+          </div>
         </div>
-        <div style="display: flex; align-items: center; gap: 6px; flex-shrink: 0;">
-          <div id="dayLessonsCount" style="font-size: 11.5px; font-weight: 700; color: var(--text-sub); flex-shrink: 0;"></div>
+
+        <div id="scheduleViewport" class="schedule-viewport">
+          <div id="scheduleList" class="schedule-page active-page"></div>
         </div>
       </div>
 
-      <div id="scheduleViewport" class="schedule-viewport">
-        <div id="scheduleList" class="schedule-page active-page"></div>
+      <div id="sessionModeContainer" style="display: none; flex-direction: column; gap: 12px; width: 100%;">
+        <div id="sessionHeaderRow" style="display: flex; align-items: center; justify-content: space-between; gap: 8px; margin-top: 1px; padding: 0 2px; min-height: 28px;">
+          <div style="display: flex; align-items: center; gap: 6px; flex-wrap: wrap; min-width: 0;">
+            <h2 id="sessionTitle" style="font-size: 15px; font-weight: 800; letter-spacing: -0.2px;">Зимняя сессия</h2>
+            <span id="sessionProgressBadge" class="badge badge-ghost badge-sm font-bold"></span>
+          </div>
+          <div id="sessionNextBadge" class="day-live-timer-badge" style="cursor: default; display: none; flex-shrink: 0;">
+            <span id="sessionNextDot" class="day-timer-dot dot-upcoming"></span>
+            <span id="sessionNextText" class="day-timer-label"></span>
+          </div>
+        </div>
+        <div id="sessionExamList" style="display: flex; flex-direction: column; gap: 10px; width: 100%;"></div>
+        <div id="sessionFooterNote" style="display: none; text-align: center; font-size: 11px; color: var(--text-sub); padding: 2px 0 4px;"></div>
       </div>
     </div>
 
@@ -1562,6 +1721,10 @@
     }
 
     let facultyData = null;
+    let examsData = null;
+    let currentScheduleMode = 'lessons';
+    let _userPickedScheduleMode = false;
+    let _sessionModeLastGroupKey = '';
     let currentProfile = {
       course: "1",
       group_name: "",
@@ -2026,6 +2189,317 @@
       }
     }
 
+    async function loadExamsData() {
+      try {
+        const res = await fetch('exams_data.json?t=' + Date.now(), { cache: 'no-store' });
+        if (!res.ok) throw new Error();
+        examsData = await res.json();
+        return true;
+      } catch (e) {
+        try {
+          const fallbackRes = await fetch('exams_data.json');
+          if (fallbackRes.ok) {
+            examsData = await fallbackRes.json();
+            return true;
+          }
+        } catch (err) {}
+        examsData = null;
+        return false;
+      }
+    }
+
+    function escapeExamHtml(str) {
+      return String(str || '')
+        .replace(/&/g, '&amp;')
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;')
+        .replace(/"/g, '&quot;');
+    }
+
+    function getLocalISODate(d = new Date()) {
+      const y = d.getFullYear();
+      const m = String(d.getMonth() + 1).padStart(2, '0');
+      const day = String(d.getDate()).padStart(2, '0');
+      return `${y}-${m}-${day}`;
+    }
+
+    function parseIsoLocalDate(isoStr) {
+      const m = String(isoStr || '').match(/^(\d{4})-(\d{2})-(\d{2})$/);
+      if (!m) return null;
+      return new Date(parseInt(m[1], 10), parseInt(m[2], 10) - 1, parseInt(m[3], 10), 0, 0, 0, 0);
+    }
+
+    function diffCalendarDays(fromIso, toIso) {
+      const a = parseIsoLocalDate(fromIso);
+      const b = parseIsoLocalDate(toIso);
+      if (!a || !b) return 0;
+      return Math.round((b.getTime() - a.getTime()) / 86400000);
+    }
+
+    function pluralDaysRu(n) {
+      const abs = Math.abs(n) % 100;
+      const last = abs % 10;
+      if (abs >= 11 && abs <= 19) return 'дней';
+      if (last === 1) return 'день';
+      if (last >= 2 && last <= 4) return 'дня';
+      return 'дней';
+    }
+
+    function formatExamDateRu(isoStr) {
+      const d = parseIsoLocalDate(isoStr);
+      if (!d) return isoStr || '';
+      const shortDow = DAY_DEFS.find(def => def.index === d.getDay())?.short || '';
+      const shortMonths = ['янв', 'фев', 'мар', 'апр', 'мая', 'июн', 'июл', 'авг', 'сен', 'окт', 'ноя', 'дек'];
+      return `${shortDow}, ${d.getDate()} ${shortMonths[d.getMonth()]}`;
+    }
+
+    function getActiveGroupExams() {
+      if (!examsData || !currentProfile?.course || !currentProfile?.group_name) return [];
+      return examsData.courses?.[currentProfile.course]?.[currentProfile.group_name] || [];
+    }
+
+    function getActiveGroupSessionEndDate(exams) {
+      if (!exams || !exams.length) return '';
+      const mapped = examsData?.group_end_dates?.[currentProfile.course]?.[currentProfile.group_name];
+      if (mapped) return mapped;
+      return exams.reduce((maxD, it) => (it?.exam?.date > maxD ? it.exam.date : maxD), '');
+    }
+
+    function isSessionActiveForCurrentGroup(todayIso = getLocalISODate()) {
+      const exams = getActiveGroupExams();
+      if (!exams.length) return false;
+      const endDate = getActiveGroupSessionEndDate(exams);
+      return Boolean(endDate && todayIso <= endDate);
+    }
+
+    function hasUpcomingRegularLessons(groupSchedule) {
+      if (!Array.isArray(currentDaysList) || !currentDaysList.length) return false;
+      return currentDaysList.some(d => {
+        if (d.isPast || !d.rawKey) return false;
+        const slots = getProcessedDaySlots(d.rawKey, groupSchedule);
+        return slots.some(s => s.items && s.items.length > 0);
+      });
+    }
+
+    function renderSessionView() {
+      const listEl = document.getElementById('sessionExamList');
+      const titleEl = document.getElementById('sessionTitle');
+      const progressEl = document.getElementById('sessionProgressBadge');
+      const nextBadge = document.getElementById('sessionNextBadge');
+      const nextDot = document.getElementById('sessionNextDot');
+      const nextText = document.getElementById('sessionNextText');
+      const pillEl = document.getElementById('sessionRemainingPill');
+      const footerEl = document.getElementById('sessionFooterNote');
+      if (!listEl) return;
+
+      const exams = getActiveGroupExams();
+      const todayIso = getLocalISODate();
+      const remainingCount = exams.filter(it => it?.exam?.date >= todayIso).length;
+
+      if (pillEl) {
+        if (remainingCount > 0) {
+          pillEl.textContent = String(remainingCount);
+          pillEl.style.display = 'inline-flex';
+        } else {
+          pillEl.style.display = 'none';
+        }
+      }
+
+      if (titleEl) {
+        const rawTitle = examsData?.title || 'Сессия';
+        titleEl.textContent = rawTitle.replace(/\s+\d{4}\/\d{4}$/, '');
+      }
+
+      if (progressEl) {
+        progressEl.textContent = remainingCount > 0
+          ? `Осталось ${remainingCount} из ${exams.length}`
+          : 'Все сданы';
+      }
+
+      const nextExam = exams.find(it => it?.exam?.date >= todayIso);
+      if (nextBadge && nextDot && nextText) {
+        if (nextExam) {
+          const daysLeft = diffCalendarDays(todayIso, nextExam.exam.date);
+          if (daysLeft === 0) {
+            nextDot.className = 'day-timer-dot dot-live';
+            nextText.textContent = `Сегодня в ${nextExam.exam.time}`;
+          } else if (daysLeft === 1) {
+            nextDot.className = 'day-timer-dot dot-break';
+            nextText.textContent = `Завтра в ${nextExam.exam.time}`;
+          } else {
+            nextDot.className = 'day-timer-dot dot-upcoming';
+            nextText.textContent = `до ${formatExamDateRu(exams[exams.length - 1].exam.date).replace(/^[^,]+,\s*/, '')}`;
+          }
+          nextBadge.style.display = 'inline-flex';
+        } else {
+          nextBadge.style.display = 'none';
+        }
+      }
+
+      let markedNext = false;
+      listEl.innerHTML = exams.map(item => {
+        const examDate = item.exam?.date || '';
+        const daysLeft = diffCalendarDays(todayIso, examDate);
+        const isPassed = examDate < todayIso;
+        const isToday = daysLeft === 0;
+        const isTomorrow = daysLeft === 1;
+        const isNext = !isPassed && !markedNext;
+        if (isNext) markedNext = true;
+
+        let statusBadge = '';
+        if (isPassed) {
+          statusBadge = `<span class="badge badge-ghost badge-sm font-bold">Сдан ✓</span>`;
+        } else if (isToday) {
+          statusBadge = `<span class="badge badge-accent badge-sm font-bold text-white shadow-sm">Сегодня</span>`;
+        } else if (isTomorrow) {
+          statusBadge = `<span class="badge badge-warning badge-sm font-bold">Завтра</span>`;
+        } else if (isNext) {
+          statusBadge = `<span class="badge badge-sm font-bold whitespace-nowrap" style="color: var(--badge-credit-color); background: var(--badge-credit-bg); border: 1px solid var(--badge-credit-border);">${daysLeft >= 10 ? `${daysLeft} дн.` : `Через ${daysLeft} ${pluralDaysRu(daysLeft)}`}</span>`;
+        } else {
+          statusBadge = `<span class="badge badge-ghost badge-sm font-semibold whitespace-nowrap">${daysLeft >= 10 ? `${daysLeft} дн.` : `Через ${daysLeft} ${pluralDaysRu(daysLeft)}`}</span>`;
+        }
+
+        const parsedTeacher = parseTeacherAndRank(item.teacher || '');
+        const teacherLine = parsedTeacher.rank
+          ? `<span class="text-[11px] font-medium" style="color: var(--text-sub);">${escapeExamHtml(parsedTeacher.rank)} · </span><span class="text-[12.5px] font-semibold" style="color: var(--text-main); opacity: 0.9;">${escapeExamHtml(parsedTeacher.teacher)}</span>`
+          : `<span class="text-[12.5px] font-semibold" style="color: var(--text-main); opacity: 0.9;">${escapeExamHtml(parsedTeacher.teacher)}</span>`;
+
+        const examRoom = item.exam?.room ? `<span class="badge badge-ghost badge-sm font-mono font-bold flex-shrink-0">ауд. ${escapeExamHtml(item.exam.room)}</span>` : '';
+
+        let consHtml = '';
+        if (item.consultation && item.consultation.date) {
+          const consDays = diffCalendarDays(todayIso, item.consultation.date);
+          const consPassed = consDays < 0;
+          const consHighlight = consDays === 0
+            ? `<span class="font-bold" style="color: var(--accent-emerald);">· сегодня</span>`
+            : (consDays === 1
+              ? `<span class="font-bold" style="color: var(--accent-amber);">· завтра</span>`
+              : (consPassed ? `<span class="opacity-75">· прошла</span>` : ''));
+          const consRoom = item.consultation.room
+            ? `<span class="badge badge-ghost badge-xs font-mono font-bold flex-shrink-0 py-2 px-2">ауд. ${escapeExamHtml(item.consultation.room)}</span>`
+            : '';
+          consHtml = `
+            <div class="exam-cons-row ${consPassed ? 'is-passed' : ''}">
+              <div class="exam-cons-meta whitespace-nowrap overflow-hidden text-ellipsis flex-nowrap">
+                <span>Конс.</span>
+                <span style="color: var(--text-main); opacity: ${consPassed ? '0.75' : '0.92'};">${escapeExamHtml(formatExamDateRu(item.consultation.date))} • ${escapeExamHtml(item.consultation.time)}</span>
+                ${consHighlight}
+              </div>
+              ${consRoom}
+            </div>
+          `;
+        }
+
+        const cardCls = `card-glass rounded-2xl p-3.5 w-full box-border ${isNext ? 'exam-card-next' : ''} ${isPassed ? 'exam-card-passed archive-card' : ''}`;
+        return `
+          <div class="${cardCls}">
+            <div class="flex items-center justify-between gap-2 mb-2">
+              <div class="flex items-center gap-1.5 flex-wrap min-w-0">
+                <span class="badge ${isNext ? 'badge-accent text-white shadow-sm' : 'badge-ghost'} badge-sm font-mono font-bold tabular-nums flex-shrink-0">${escapeExamHtml(formatExamDateRu(examDate))} • ${escapeExamHtml(item.exam?.time || '')}</span>
+                ${statusBadge}
+              </div>
+              ${examRoom}
+            </div>
+            <div class="text-[14.5px] font-bold leading-snug" style="color: var(--text-main);">${escapeExamHtml(item.subject)}</div>
+            <div class="mt-1 leading-snug">${teacherLine}</div>
+            ${consHtml}
+          </div>
+        `;
+      }).join('');
+
+      if (footerEl) {
+        if (examsData?.updated_at) {
+          footerEl.textContent = `Расписание сессии обновлено: ${examsData.updated_at}`;
+          footerEl.style.display = 'block';
+        } else {
+          footerEl.style.display = 'none';
+        }
+      }
+    }
+
+    function setScheduleMode(mode, silent = false) {
+      const target = (mode === 'session' && isSessionActiveForCurrentGroup()) ? 'session' : 'lessons';
+      const changed = currentScheduleMode !== target;
+      currentScheduleMode = target;
+      if (!silent) {
+        _userPickedScheduleMode = true;
+        try { sessionStorage.setItem('bsu_schedule_mode', target); } catch (e) {}
+        if (changed) triggerHaptic('selection');
+      }
+
+      const switcher = document.getElementById('sessionModeSwitcher');
+      const btnLessons = document.getElementById('modeBtnLessons');
+      const btnSession = document.getElementById('modeBtnSession');
+      const lessonsBox = document.getElementById('lessonsModeContainer');
+      const sessionBox = document.getElementById('sessionModeContainer');
+
+      if (switcher) switcher.setAttribute('data-mode', target);
+      if (btnLessons) btnLessons.setAttribute('aria-selected', target === 'lessons' ? 'true' : 'false');
+      if (btnSession) btnSession.setAttribute('aria-selected', target === 'session' ? 'true' : 'false');
+
+      if (lessonsBox) lessonsBox.style.display = target === 'lessons' ? 'flex' : 'none';
+      if (sessionBox) sessionBox.style.display = target === 'session' ? 'flex' : 'none';
+
+      if (target === 'session') {
+        renderSessionView();
+        if (changed && window.Motion?.animate && sessionBox) {
+          const cards = Array.from(sessionBox.querySelectorAll('#sessionExamList .card-glass'));
+          if (cards.length > 0) {
+            Motion.animate(cards, {
+              transform: ['translate3d(0, 10px, 0)', 'translate3d(0, 0, 0)'],
+              opacity: [0, 1]
+            }, {
+              delay: Motion.stagger(0.035),
+              duration: 0.26,
+              ease: [0.23, 1, 0.32, 1]
+            });
+          }
+        }
+      } else if (changed) {
+        requestAnimationFrame(() => scrollCalendarToSelected(false));
+      }
+    }
+
+    function syncSessionModeUI(groupSchedule) {
+      const switcher = document.getElementById('sessionModeSwitcher');
+      const groupKey = `${currentProfile.course || ''}:${currentProfile.group_name || ''}`;
+      const isActive = isSessionActiveForCurrentGroup();
+
+      if (!isActive) {
+        if (switcher) switcher.style.display = 'none';
+        _sessionModeLastGroupKey = groupKey;
+        setScheduleMode('lessons', true);
+        return;
+      }
+
+      if (switcher) switcher.style.display = 'grid';
+
+      if (_sessionModeLastGroupKey !== groupKey) {
+        _sessionModeLastGroupKey = groupKey;
+        let savedMode = null;
+        try { savedMode = sessionStorage.getItem('bsu_schedule_mode'); } catch (e) {}
+        if (_userPickedScheduleMode && (savedMode === 'session' || savedMode === 'lessons')) {
+          currentScheduleMode = savedMode;
+        } else if (savedMode === 'session' || savedMode === 'lessons') {
+          currentScheduleMode = savedMode;
+        } else {
+          currentScheduleMode = hasUpcomingRegularLessons(groupSchedule) ? 'lessons' : 'session';
+        }
+      }
+
+      setScheduleMode(currentScheduleMode, true);
+      if (currentScheduleMode !== 'session') {
+        // Keep the remaining counter pill fresh even while viewing lessons
+        const pillEl = document.getElementById('sessionRemainingPill');
+        if (pillEl) {
+          const todayIso = getLocalISODate();
+          const rem = getActiveGroupExams().filter(it => it?.exam?.date >= todayIso).length;
+          pillEl.textContent = String(rem);
+          pillEl.style.display = rem > 0 ? 'inline-flex' : 'none';
+        }
+      }
+    }
+
     let _isCheckingUpdates = false;
 
     async function checkScheduleUpdates(isManual = false) {
@@ -2102,16 +2576,21 @@
           updateHeaderGroupTitle();
         }
 
-        if (isGroupUpdated) {
-          renderView();
-          const groupTime = getGroupUpdatedTime(facultyData, course, group);
-          triggerHaptic('success');
-          showToast(groupTime ? `🎉 Расписание группы обновлено! (${groupTime})` : '🎉 Расписание группы обновлено!', 'success');
-        } else if (isManual) {
-          triggerHaptic('light');
-          const groupTime = getGroupUpdatedTime(facultyData, course, group);
-          showToast(groupTime ? `✔️ Расписание группы актуально (${groupTime})` : '✔️ Расписание группы актуально', 'info');
-        }
+      if (isManual) {
+        await loadExamsData();
+      }
+
+      if (isGroupUpdated) {
+        renderView();
+        const groupTime = getGroupUpdatedTime(facultyData, course, group);
+        triggerHaptic('success');
+        showToast(groupTime ? `🎉 Расписание группы обновлено! (${groupTime})` : '🎉 Расписание группы обновлено!', 'success');
+      } else if (isManual) {
+        syncSessionModeUI(facultyData?.courses?.[course]?.[group] || {});
+        triggerHaptic('light');
+        const groupTime = getGroupUpdatedTime(facultyData, course, group);
+        showToast(groupTime ? `✔️ Расписание группы актуально (${groupTime})` : '✔️ Расписание группы актуально', 'info');
+      }
       } catch (err) {
         console.warn('Ошибка проверки расписания:', err);
         if (isManual) {
@@ -4424,6 +4903,8 @@
         selectedDayIndex = 0;
       }
 
+      syncSessionModeUI(groupSchedule);
+
       // Automatically mark the currently viewed day as seen
       if (selectedDayIndex >= 0 && selectedDayIndex < currentDaysList.length) {
         const activeDay = currentDaysList[selectedDayIndex];
@@ -4931,6 +5412,7 @@
             target.closest('#calendarSelector') ||
             target.closest('.calendar-selector') ||
             target.closest('.header-dock') ||
+            target.closest('#sessionModeSwitcher') ||
             target.closest('#devWarningBanner') ||
             target.closest('.modal-overlay') ||
             target.closest('button') ||
@@ -4965,6 +5447,7 @@
         const onboarding = document.getElementById('onboardingModal');
         if (onboarding && onboarding.classList.contains('open')) return;
         if (currentMainTab !== 'schedule') return;
+        if (currentScheduleMode === 'session') return;
 
         const deltaX = e.changedTouches[0].clientX - touchStartX;
         const deltaY = e.changedTouches[0].clientY - touchStartY;
@@ -5003,6 +5486,7 @@
 
         const openModal = document.querySelector('.modal-overlay.open');
         if (openModal) return;
+        if (currentMainTab !== 'schedule' || currentScheduleMode === 'session') return;
         const isSundayToday = new Date().getDay() === 0;
 
         if (e.key === 'ArrowRight') {
@@ -5085,7 +5569,7 @@
         }
       }, 30000);
 
-      const okSchedule = await loadData();
+      const [okSchedule] = await Promise.all([loadData(), loadExamsData()]);
 
       if (!okSchedule) {
         document.getElementById('headerTitle').textContent = 'Ошибка загрузки расписания';
@@ -5112,14 +5596,14 @@
     if ('caches' in window) {
       caches.keys().then(keys => {
         keys.forEach(k => {
-          if (k.startsWith('bsu-schedule-preview-') && k !== 'bsu-schedule-preview-v47') caches.delete(k);
+          if (k.startsWith('bsu-schedule-preview-') && k !== 'bsu-schedule-preview-v48') caches.delete(k);
         });
       });
     }
 
     if ('serviceWorker' in navigator) {
       window.addEventListener('load', () => {
-        navigator.serviceWorker.register('./sw-preview.js?v=47')
+        navigator.serviceWorker.register('./sw-preview.js?v=48')
           .then(reg => {
             reg.update();
             reg.addEventListener('updatefound', () => {

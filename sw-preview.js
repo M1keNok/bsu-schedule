@@ -1,11 +1,12 @@
 // BSU Schedule - Service Worker (STAGING / PREVIEW BETA)
 // Изолированный кэш для тестирования новых фичей без влияния на боевую версию студентов.
 
-const CACHE_NAME = 'bsu-schedule-preview-v47';
+const CACHE_NAME = 'bsu-schedule-preview-v48';
 const SHELL_ASSETS = [
   './preview.html',
   './motion.js',
   './schedule_data.json',
+  './exams_data.json',
   './dropbox_state.json'
 ];
 
@@ -86,9 +87,11 @@ self.addEventListener('fetch', event => {
 
   const path = url.pathname.replace(/\/$/, '') || '/';
 
-  // 2. JSON-данные (расписание и состояние): Network-First без раздувания кэша timestamp-ключами
-  if (path.endsWith('schedule_data.json') || path.endsWith('dropbox_state.json')) {
-    const canonicalAsset = path.endsWith('schedule_data.json') ? './schedule_data.json' : './dropbox_state.json';
+  // 2. JSON-данные (расписание, сессия и состояние): Network-First без раздувания кэша timestamp-ключами
+  if (path.endsWith('schedule_data.json') || path.endsWith('exams_data.json') || path.endsWith('dropbox_state.json')) {
+    const canonicalAsset = path.endsWith('schedule_data.json')
+      ? './schedule_data.json'
+      : (path.endsWith('exams_data.json') ? './exams_data.json' : './dropbox_state.json');
     event.respondWith(
       fetch(event.request)
         .then(response => {
