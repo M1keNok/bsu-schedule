@@ -800,8 +800,11 @@ def merge_schedule_history(new_data, existing_path="schedule_data.json", max_his
                         clean_l = re.sub(r"^[12]\s*подгруппа\s*", "", l_norm, flags=re.I).strip()
                         clean_l = re.sub(r"^\d{1,2}[.:]\d{2}\s*[-–—]\s*\d{1,2}[.:]\d{2}\s*", "", clean_l).strip()
                         clean_l = re.sub(r"^\d{4}\s*[-–—]\s*\d{4}\s*", "", clean_l).strip()
-                        if clean_l:
+                        if clean_l and not re.fullmatch(r"выходной(\s+день)?\.?", clean_l, flags=re.I):
                             valid_lessons.append(l_norm)
+                    if not valid_lessons:
+                        del slots[slot]
+                        continue
                     slots[slot] = valid_lessons
                     lessons = valid_lessons
 

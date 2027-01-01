@@ -149,11 +149,13 @@ function createStateStore(env) {
   };
 }
 
-async function getGitHubAuthToken(env, store) {
+async function getGitHubAuthToken(env, store, forceRefresh = false) {
   if (env.GITHUB_APP_ID && env.GITHUB_APP_INSTALLATION_ID && env.GITHUB_APP_PRIVATE_KEY) {
-    const cached = await store.get("gh_app_token");
-    if (cached?.token && cached?.expiresAt && cached.expiresAt > Date.now() + 5 * 60 * 1000) {
-      return { token: cached.token, mode: "github-app" };
+    if (!forceRefresh) {
+      const cached = await store.get("gh_app_token");
+      if (cached?.token && cached?.expiresAt && cached.expiresAt > Date.now() + 5 * 60 * 1000) {
+        return { token: cached.token, mode: "github-app" };
+      }
     }
 
     const jwt = await createGitHubAppJwt(env.GITHUB_APP_ID, env.GITHUB_APP_PRIVATE_KEY);
@@ -216,24 +218,36 @@ async function fetchDropboxCourseMeta(cid, baseUrl) {
   return { cid, etag, size };
 }
 
-async function fetchSavedState(repo, authToken) {
+async function fetchSavedState(repo, authToken, onUnauthorized = null) {
   let githubReadWarning = null;
-  if (authToken) {
-    try {
-      const res = await fetch(`https://api.github.com/repos/${repo}/contents/dropbox_state.json`, {
-        headers: {
-          "Authorization": `Bearer ${authToken}`,
-          "Accept": "application/vnd.github.raw+json",
-          "User-Agent": "BSU-Schedule-CF-Poller/2.0",
-          "Cache-Control": "no-cache",
-        },
-      });
-      if (res.ok) {
-        return { state: await res.json(), source: "github-api", githubReadWarning: null };
+  let tokenToUse = authToken;
+  if (tokenToUse) {
+    for (let attempt = 0; attempt < 2; attempt++) {
+      try {
+        const res = await fetch(`https://api.github.com/repos/${repo}/contents/dropbox_state.json`, {
+          headers: {
+            "Authorization": `Bearer ${tokenToUse}`,
+            "Accept": "application/vnd.github.raw+json",
+            "User-Agent": "BSU-Schedule-CF-Poller/2.0",
+            "Cache-Control": "no-cache",
+          },
+        });
+        if (res.ok) {
+          return { state: await res.json(), source: "github-api", githubReadWarning: null };
+        }
+        if (res.status === 401 && attempt === 0 && onUnauthorized) {
+          const freshToken = await onUnauthorized().catch(() => null);
+          if (freshToken) {
+            tokenToUse = freshToken;
+            continue;
+          }
+        }
+        githubReadWarning = `GitHub contents HTTP ${res.status}`;
+        break;
+      } catch (err) {
+        githubReadWarning = `GitHub contents error: ${err?.message || err}`;
+        break;
       }
-      githubReadWarning = `GitHub contents HTTP ${res.status}`;
-    } catch (err) {
-      githubReadWarning = `GitHub contents error: ${err?.message || err}`;
     }
   }
 
@@ -322,9 +336,17 @@ async function checkAndDispatch(env, trigger = "cron") {
   }
 
   try {
+    const onUnauthorized = auth.mode === "github-app"
+      ? async () => {
+          const refreshed = await getGitHubAuthToken(env, store, true);
+          if (refreshed?.token) auth.token = refreshed.token;
+          return refreshed?.token || null;
+        }
+      : null;
+
     const [dropboxEntries, savedResult] = await Promise.all([
       Promise.all(Object.entries(COURSES).map(([cid, url]) => fetchDropboxCourseMeta(cid, url))),
-      fetchSavedState(repo, auth.token),
+      fetchSavedState(repo, auth.token, onUnauthorized),
     ]);
 
     const dropboxErrors = dropboxEntries.filter((e) => e.error);
@@ -350,12 +372,18 @@ async function checkAndDispatch(env, trigger = "cron") {
     }
 
     if (savedResult.githubReadWarning) {
-      await sendTelegramAlert(
-        env,
-        store,
-        "github-read-warn",
-        `⚠️ BSU Poller: чтение GitHub API дало сбой (${savedResult.githubReadWarning}), сработал публичный фолбэк.`
-      ).catch(() => {});
+      const prevWarn = await store.get("read_warn_streak");
+      const isRecent = prevWarn?.ts && (Date.now() - prevWarn.ts < 5 * 60 * 1000);
+      const streak = isRecent ? (prevWarn.count || 0) + 1 : 1;
+      await store.put("read_warn_streak", { count: streak, ts: Date.now(), warn: savedResult.githubReadWarning }, 600);
+      if (streak >= 3) {
+        await sendTelegramAlert(
+          env,
+          store,
+          "github-read-warn",
+          `⚠️ BSU Poller: чтение GitHub API сбоит уже ${streak} раз подряд (${savedResult.githubReadWarning}), работает публичный фолбэк.`
+        ).catch(() => {});
+      }
     }
 
     if (changed.length === 0) {
